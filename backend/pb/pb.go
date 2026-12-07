@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -277,7 +278,8 @@ func StartPocketBase(distDirFS fs.FS) error {
 
 	// check for custom http listen address in env var, else use default
 	httpListen := os.Getenv("UPSNAP_HTTP_LISTEN")
-	if httpListen != "" {
+	// other subcommands (e.g. "superuser", "migrate") must go through app.Start()
+	if httpListen != "" && startsServer(os.Args[1:]) {
 		if err := app.Bootstrap(); err != nil {
 			return err
 		}
@@ -294,6 +296,22 @@ func StartPocketBase(distDirFS fs.FS) error {
 	}
 
 	return nil
+}
+
+// startsServer reports whether the cli arguments request the web server,
+// which is the case if no subcommand or "serve" is given.
+func startsServer(args []string) bool {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if !strings.HasPrefix(arg, "-") {
+			return arg == "serve"
+		}
+		// persistent pocketbase flags that take a separate value
+		if arg == "--dir" || arg == "--encryptionEnv" || arg == "--queryTimeout" {
+			i++
+		}
+	}
+	return true
 }
 
 func importSettings(app core.App) error {
