@@ -10,6 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
+	"ganigeorgiev.com/pocketbase/pocketbase/cmd"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/plugins/ghupdate"
 	"ganigeorgiev.com/pocketbase/pocketbase/plugins/migratecmd"
@@ -19,6 +20,7 @@ import (
 	"github.com/seriousm4x/upsnap/logging"
 	_ "github.com/seriousm4x/upsnap/migrations"
 	"github.com/seriousm4x/upsnap/networking"
+	"github.com/spf13/cobra"
 )
 
 var Version = "(untracked)"
@@ -275,25 +277,16 @@ func StartPocketBase(distDirFS fs.FS) error {
 		return e.Next()
 	})
 
-	// check for custom http listen address in env var, else use default
-	httpListen := os.Getenv("UPSNAP_HTTP_LISTEN")
-	if httpListen != "" {
-		if err := app.Bootstrap(); err != nil {
+	serve := cmd.NewServeCommand(app, true)
+	if httpListen := os.Getenv("UPSNAP_HTTP_LISTEN"); httpListen != "" {
+		if err := serve.PersistentFlags().Set("http", httpListen); err != nil {
 			return err
 		}
-		if err := apis.Serve(app, apis.ServeConfig{
-			HttpAddr:        httpListen,
-			ShowStartBanner: true,
-		}); err != nil {
-			return err
-		}
-	} else {
-		if err := app.Start(); err != nil {
-			return err
-		}
+		app.RootCmd.RunE = serve.RunE
+		app.RootCmd.Args = cobra.NoArgs
 	}
-
-	return nil
+	app.RootCmd.AddCommand(cmd.NewSuperuserCommand(app), serve)
+	return app.Execute()
 }
 
 func importSettings(app core.App) error {
