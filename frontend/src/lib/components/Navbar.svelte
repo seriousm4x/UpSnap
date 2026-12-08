@@ -93,13 +93,14 @@
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
-					><path
+				>
+					<path
 						stroke-linecap="round"
 						stroke-linejoin="round"
 						stroke-width="2"
 						d="M4 6h16M4 12h8m-8 6h16"
-					/></svg
-				>
+					/>
+				</svg>
 			</label>
 			<ul
 				id="mobile-menu"
@@ -112,9 +113,13 @@
 					</div>
 				{/if}
 				<li>
-					<a href={resolve('/')} class="px-4 py-2" class:active={page.url.pathname === resolve('/')}
-						><Fa icon={faHome} />{m.home_page_title()}</a
+					<a
+						href={resolve('/')}
+						class="px-4 py-2"
+						class:active={page.url.pathname === resolve('/')}
 					>
+						<Fa icon={faHome} />{m.home_page_title()}
+					</a>
 				</li>
 				{#if $pocketbase.authStore.isSuperuser}
 					<li>
@@ -122,32 +127,35 @@
 							href={resolve('/users')}
 							class="px-4 py-2"
 							class:active={page.url.pathname.startsWith(resolve('/users'))}
-							><Fa icon={faUsersGear} />{m.users_page_title()}</a
 						>
+							<Fa icon={faUsersGear} />{m.users_page_title()}
+						</a>
 					</li>
 					<li>
 						<a
 							href={resolve('/settings/')}
 							class="px-4 py-2"
 							class:active={page.url.pathname.startsWith(resolve('/settings'))}
-							><Fa icon={faCog} />{m.settings_page_title()}</a
 						>
+							<Fa icon={faCog} />{m.settings_page_title()}
+						</a>
 					</li>
 					<li>
 						<a
 							href={resolve('/logs/')}
 							class="px-4 py-2"
 							class:active={page.url.pathname.startsWith(resolve('/logs'))}
-							><Fa icon={faListUl} />{m.logs_page_title()}</a
 						>
+							<Fa icon={faListUl} />{m.logs_page_title()}
+						</a>
 					</li>
 				{/if}
 				<li>
 					<details>
 						<summary>
 							<Fa icon={faSwatchbook} />
-							Themes</summary
-						>
+							Themes
+						</summary>
 						<ul>
 							<div class="h-fit max-h-72 overflow-scroll">
 								{#each availableThemes as theme (theme)}
@@ -195,9 +203,9 @@
 		{/if}
 		<ul class="menu menu-horizontal h-full gap-1 px-1">
 			<li class="h-full">
-				<a href={resolve('/')} class="p-2" class:menu-active={page.url.pathname === resolve('/')}
-					><Fa icon={faHome} />{m.home_page_title()}</a
-				>
+				<a href={resolve('/')} class="p-2" class:menu-active={page.url.pathname === resolve('/')}>
+					<Fa icon={faHome} />{m.home_page_title()}
+				</a>
 			</li>
 			{#if $pocketbase.authStore.isSuperuser}
 				<li class="h-full">
@@ -205,24 +213,27 @@
 						href={resolve('/users')}
 						class="p-2"
 						class:menu-active={page.url.pathname.startsWith(resolve('/users'))}
-						><Fa icon={faUsersGear} />{m.users_page_title()}</a
 					>
+						<Fa icon={faUsersGear} />{m.users_page_title()}
+					</a>
 				</li>
 				<li class="h-full">
 					<a
 						href={resolve('/settings/')}
 						class="p-2"
 						class:menu-active={page.url.pathname.startsWith(resolve('/settings'))}
-						><Fa icon={faCog} />{m.settings_page_title()}</a
 					>
+						<Fa icon={faCog} />{m.settings_page_title()}
+					</a>
 				</li>
 				<li class="h-full">
 					<a
 						href={resolve('/logs/')}
 						class="p-2"
 						class:menu-active={page.url.pathname.startsWith(resolve('/logs'))}
-						><Fa icon={faListUl} />{m.logs_page_title()}</a
 					>
+						<Fa icon={faListUl} />{m.logs_page_title()}
+					</a>
 				</li>
 			{/if}
 			<div class="dropdown dropdown-end">

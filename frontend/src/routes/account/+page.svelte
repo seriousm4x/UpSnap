@@ -213,9 +213,9 @@
 				{/each}
 			</select>
 			<div class="mt-2">
-				<button type="submit" class="btn btn-success mt-2"
-					><Fa icon={faSave} />{m.buttons_save()}</button
-				>
+				<button type="submit" class="btn btn-success mt-2">
+					<Fa icon={faSave} />{m.buttons_save()}
+				</button>
 			</div>
 		</form>
 	</div>
@@ -279,9 +279,9 @@
 				</fieldset>
 			</div>
 			<div class="mt-2">
-				<button type="submit" class="btn btn-success mt-2"
-					><Fa icon={faSave} />{m.buttons_change()}</button
-				>
+				<button type="submit" class="btn btn-success mt-2">
+					<Fa icon={faSave} />{m.buttons_change()}
+				</button>
 			</div>
 		</form>
 	</div>

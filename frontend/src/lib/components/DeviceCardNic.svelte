@@ -159,8 +159,10 @@
 	{:else if device.status === 'online'}
 		<button
 			class="btn btn-success btn-circle size-12"
-			class:cursor-not-allowed={device.shutdown_cmd === ''}><Fa icon={faPowerOff} /></button
+			class:cursor-not-allowed={device.shutdown_cmd === ''}
 		>
+			<Fa icon={faPowerOff} />
+		</button>
 	{:else if device.status === 'pending'}
 		<button class="btn btn-warning">
 			<span class="countdown font-mono tabular-nums">
@@ -199,8 +201,10 @@
 								href={port.link}
 								target="_blank"
 								class="underline"
-								onclick={(e) => e.stopPropagation()}>{port.name} ({port.number})</a
+								onclick={(e) => e.stopPropagation()}
 							>
+								{port.name} ({port.number})
+							</a>
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						{:else}
 							{port.name} ({port.number})

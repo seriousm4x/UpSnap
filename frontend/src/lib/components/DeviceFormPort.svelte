@@ -71,7 +71,9 @@
 		<button
 			class="btn btn-error btn-xs btn-soft ms-auto"
 			onclick={() => deletePort(device.expand.ports[index])}
-			type="button"><Fa icon={faTrash} />{m.buttons_delete()}</button
+			type="button"
 		>
+			<Fa icon={faTrash} />{m.buttons_delete()}
+		</button>
 	</fieldset>
 {/if}

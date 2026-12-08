@@ -320,8 +320,10 @@
 				<button
 					class="btn max-w-xs {device.expand.ports.length > 0 ? 'mt-4' : ''}"
 					onclick={() => createEmptyPort()}
-					type="button">{m.device_ports_add_new()}</button
+					type="button"
 				>
+					{m.device_ports_add_new()}
+				</button>
 			</div>
 		</div>
 	</div>
@@ -423,8 +425,8 @@
 						{m.device_wake_cron_enable()}
 					</label>
 					<label class="floating-label mt-2">
-						<span
-							>{m.device_wake_cron()}
+						<span>
+							{m.device_wake_cron()}
 							{#if device.wake_cron_enabled}
 								<span class="text-error">*</span>
 							{/if}
@@ -537,8 +539,8 @@ second (0–59, optional)
 						{m.device_shutdown_cron_enable()}
 					</label>
 					<label class="floating-label mt-2">
-						<span
-							>{m.device_shutdown_cron()}
+						<span>
+							{m.device_shutdown_cron()}
 							{#if device.shutdown_cron_enabled}
 								<span class="text-error">*</span>
 							{/if}
@@ -614,8 +616,8 @@ second (0–59, optional)
 						{m.device_sol_enable()}
 					</label>
 					<label class="floating-label mt-2">
-						<span
-							>{m.device_sol_port()}
+						<span>
+							{m.device_sol_port()}
 							{#if device.sol_enabled}
 								<span class="text-error">*</span>
 							{/if}
@@ -640,8 +642,8 @@ second (0–59, optional)
 							{m.device_sol_authorization()}
 						</label>
 						<label class="floating-label mt-2">
-							<span
-								>{m.device_sol_user()}
+							<span>
+								{m.device_sol_user()}
 								{#if device.sol_auth}
 									<span class="text-error">*</span>
 								{/if}
@@ -656,8 +658,8 @@ second (0–59, optional)
 							/>
 						</label>
 						<label class="floating-label mt-2">
-							<span
-								>{m.device_sol_password()}
+							<span>
+								{m.device_sol_password()}
 								{#if device.sol_auth}
 									<span class="text-error">*</span>
 								{/if}
@@ -710,8 +712,10 @@ second (0–59, optional)
 							<button
 								class="btn btn-error join-item"
 								type="button"
-								onclick={() => deleteGroup(group)}><Fa icon={faX} /></button
+								onclick={() => deleteGroup(group)}
 							>
+								<Fa icon={faX} />
+							</button>
 						</div>
 						<div
 							class="btn join-item bg-base-100 hover:bg-base-200"
@@ -741,17 +745,17 @@ second (0–59, optional)
 					}}
 					bind:value={newGroup}
 				/>
-				<button class="btn btn-neutral join-item" type="button" onclick={() => addGroup()}
-					>{m.buttons_add()}</button
-				>
+				<button class="btn btn-neutral join-item" type="button" onclick={() => addGroup()}>
+					{m.buttons_add()}
+				</button>
 			</div>
 		</div>
 	</div>
 	<div class="card-actions mt-6 justify-end gap-4">
 		{#if $pocketbase.authStore.isSuperuser || $permission.delete?.includes(device.id)}
-			<button class="btn btn-error" type="button" onclick={() => deleteModal.showModal()}
-				><Fa icon={faTrash} />{m.buttons_delete()}</button
-			>
+			<button class="btn btn-error" type="button" onclick={() => deleteModal.showModal()}>
+				<Fa icon={faTrash} />{m.buttons_delete()}
+			</button>
 		{/if}
 		<button class="btn btn-success" type="submit"><Fa icon={faSave} />{m.buttons_save()}</button>
 	</div>

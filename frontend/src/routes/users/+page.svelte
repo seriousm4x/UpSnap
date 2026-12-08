@@ -266,44 +266,48 @@
 										onclick={() => {
 											toggleAllPermissions(user, 'read');
 										}}
-										><span class="hidden md:block">{m.users_toggle()}</span><Fa
+									>
+										<span class="hidden md:block">{m.users_toggle()}</span><Fa
 											icon={faRetweet}
 											size="1.5x"
-										/></button
-									>
+										/>
+									</button>
 									<button
 										class=" btn btn-sm"
 										type="button"
 										onclick={() => {
 											toggleAllPermissions(user, 'update');
 										}}
-										><span class="hidden md:block">{m.users_toggle()}</span><Fa
+									>
+										<span class="hidden md:block">{m.users_toggle()}</span><Fa
 											icon={faRetweet}
 											size="1.5x"
-										/></button
-									>
+										/>
+									</button>
 									<button
 										class=" btn btn-sm"
 										type="button"
 										onclick={() => {
 											toggleAllPermissions(user, 'delete');
 										}}
-										><span class="hidden md:block">{m.users_toggle()}</span><Fa
+									>
+										<span class="hidden md:block">{m.users_toggle()}</span><Fa
 											icon={faRetweet}
 											size="1.5x"
-										/></button
-									>
+										/>
+									</button>
 									<button
 										class=" btn btn-sm"
 										type="button"
 										onclick={() => {
 											toggleAllPermissions(user, 'power');
 										}}
-										><span class="hidden md:block">{m.users_toggle()}</span><Fa
+									>
+										<span class="hidden md:block">{m.users_toggle()}</span><Fa
 											icon={faRetweet}
 											size="1.5x"
-										/></button
-									>
+										/>
+									</button>
 								</div>
 								<div class="mt-4 flex flex-row flex-wrap justify-end gap-4"></div>
 							{/if}
@@ -314,11 +318,12 @@
 							class="btn btn-error join-item"
 							type="button"
 							onclick={() => deleteModal[index].showModal()}
-							><Fa icon={faTrash} />{m.buttons_delete()}</button
 						>
-						<button class="btn btn-success join-item" type="submit"
-							><Fa icon={faSave} />{m.buttons_save()}</button
-						>
+							<Fa icon={faTrash} />{m.buttons_delete()}
+						</button>
+						<button class="btn btn-success join-item" type="submit">
+							<Fa icon={faSave} />{m.buttons_save()}
+						</button>
 					</div>
 				</div>
 			</div>
@@ -330,9 +335,9 @@
 				<div class="modal-action">
 					<form method="dialog">
 						<button class="btn">{m.buttons_cancel()}</button>
-						<button class="btn btn-error" onclick={() => deleteUser(user)}
-							>{m.buttons_delete()}</button
-						>
+						<button class="btn btn-error" onclick={() => deleteUser(user)}>
+							{m.buttons_delete()}
+						</button>
 					</form>
 				</div>
 			</div>
@@ -403,9 +408,9 @@
 				</div>
 				<span class="badge text-error mt-4 self-center">* {m.users_required_field()}</span>
 				<div class="card-actions justify-end">
-					<button type="submit" class="btn btn-success mt-2"
-						><Fa icon={faPlus} />{m.buttons_add()}</button
-					>
+					<button type="submit" class="btn btn-success mt-2">
+						<Fa icon={faPlus} />{m.buttons_add()}
+					</button>
 				</div>
 			</form>
 		</div>

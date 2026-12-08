@@ -117,26 +117,27 @@
 						>
 							<li class="menu-title flex flex-row items-center gap-2">
 								{m.login_menu_title_auth_providers()}
-								<a href="https://github.com/seriousm4x/UpSnap/wiki/Auth-providers" target="_blank"
-									><Fa icon={faQuestionCircle} /></a
-								>
+								<a href="https://github.com/seriousm4x/UpSnap/wiki/Auth-providers" target="_blank">
+									<Fa icon={faQuestionCircle} />
+								</a>
 							</li>
 							{#await $pocketbase.collection('users').listAuthMethods() then authMethods}
 								{#if authMethods.oauth2.enabled && authMethods.oauth2.providers.length > 0}
 									{#each authMethods.oauth2.providers as provider (provider)}
 										<li>
-											<button type="button" onclick={() => loginWithProvider(provider)}
-												>{provider.displayName}</button
-											>
+											<button type="button" onclick={() => loginWithProvider(provider)}>
+												{provider.displayName}
+											</button>
 										</li>
 									{/each}
 								{/if}
 							{/await}
 						</ul>
 					</div>
-					<button class="btn btn-success ms-auto" type="submit"
-						>{m.login_btn_login()} <Fa icon={faLockOpen} /></button
-					>
+					<button class="btn btn-success ms-auto" type="submit">
+						{m.login_btn_login()}
+						<Fa icon={faLockOpen} />
+					</button>
 				</div>
 			</form>
 		</div>

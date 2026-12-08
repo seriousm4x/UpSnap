@@ -147,16 +147,17 @@
 {:else if devices.length > 0}
 	<div class="mb-4 flex flex-col justify-between gap-4 md:flex-row">
 		<label class="input max-md:w-full">
-			<svg class="h-[1em] opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-				><g
+			<svg class="h-[1em] opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+				<g
 					stroke-linejoin="round"
 					stroke-linecap="round"
 					stroke-width="2.5"
 					fill="none"
 					stroke="currentColor"
-					><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></g
-				></svg
-			>
+				>
+					<circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+				</g>
+			</svg>
 			<input
 				type="search"
 				class="grow"
@@ -215,13 +216,17 @@
 						<button
 							class="btn btn-sm btn-success btn-soft"
 							onclick={() => wakeGroup(group?.id ?? '')}
-							><Fa icon={faPowerOff} /> {m.home_wake_group()}</button
 						>
+							<Fa icon={faPowerOff} />
+							{m.home_wake_group()}
+						</button>
 						<button
 							class="btn btn-sm btn-error btn-soft"
 							onclick={() => group && askShutdownGroupConfirmation(group)}
-							><Fa icon={faPowerOff} /> {m.home_shutdown_group()}</button
 						>
+							<Fa icon={faPowerOff} />
+							{m.home_shutdown_group()}
+						</button>
 					</h1>
 					<div class={gridClass}>
 						{#each groupDevices as device (device.id)}
@@ -250,9 +255,9 @@
 					<h3 class="font-bold">{m.home_no_devices()}</h3>
 					<div class="text-xs">{m.home_add_first_device()}</div>
 				</div>
-				<a href={resolve('/device/new')} class="btn btn-sm"
-					><Fa icon={faPlus} />{m.home_add_first_device()}</a
-				>
+				<a href={resolve('/device/new')} class="btn btn-sm">
+					<Fa icon={faPlus} />{m.home_add_first_device()}
+				</a>
 			{:else}
 				<span>
 					{m.home_grant_permissions()}

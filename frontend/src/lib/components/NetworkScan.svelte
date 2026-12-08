@@ -147,8 +147,9 @@
 										placeholder="192.168.1.0/24"
 										bind:value={scanRange}
 									/>
-									<button class="btn btn-neutral join-item" type="submit">{m.buttons_save()}</button
-									>
+									<button class="btn btn-neutral join-item" type="submit">
+										{m.buttons_save()}
+									</button>
 								</div>
 							</label>
 						</fieldset>
@@ -212,8 +213,10 @@
 										onclick={(e) => {
 											addSingle(device);
 											e.currentTarget.disabled = true;
-										}}><Fa icon={faPlus} />{m.buttons_add()}</button
+										}}
 									>
+										<Fa icon={faPlus} />{m.buttons_add()}
+									</button>
 								</div>
 							</div>
 						</div>
@@ -223,9 +226,9 @@
 				<div class="flex max-w-fit flex-col gap-2">
 					<label class="label cursor-pointer">
 						<input type="checkbox" class="checkbox" bind:checked={replaceNetmaskCheckbox} />
-						<span class="ms-2 text-wrap wrap-break-word"
-							>{m.device_network_scan_replace_netmask()}</span
-						>
+						<span class="ms-2 text-wrap wrap-break-word">
+							{m.device_network_scan_replace_netmask()}
+						</span>
 					</label>
 					{#if replaceNetmaskCheckbox}
 						<label class="label cursor-pointer" for="replaceNetmaskInput">
@@ -242,9 +245,9 @@
 					{#if scanResponse.devices.find((dev) => dev.name === 'Unknown')}
 						<label class="label cursor-pointer">
 							<input type="checkbox" class="checkbox" bind:checked={addAllCheckbox} />
-							<span class="ms-2 text-wrap wrap-break-word"
-								>{m.device_network_scan_include_unknown()}</span
-							>
+							<span class="ms-2 text-wrap wrap-break-word">
+								{m.device_network_scan_include_unknown()}
+							</span>
 						</label>
 						{#if addAllCheckbox}
 							<button

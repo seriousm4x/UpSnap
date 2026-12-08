@@ -79,9 +79,10 @@
 		{#each tabs as tab (tab)}
 			{#if tab.show}
 				<li>
-					<button class:menu-active={activeTab === tab.name} onclick={() => (activeTab = tab.name)}
-						>{tab.ll_name} <Fa icon={tab.icon} class="ms-2" /></button
-					>
+					<button class:menu-active={activeTab === tab.name} onclick={() => (activeTab = tab.name)}>
+						{tab.ll_name}
+						<Fa icon={tab.icon} class="ms-2" />
+					</button>
 				</li>
 			{/if}
 		{/each}

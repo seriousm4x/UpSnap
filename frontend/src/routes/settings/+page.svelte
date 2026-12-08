@@ -240,8 +240,10 @@ second (0–59, optional)
 						class="btn btn-error"
 						type="button"
 						onclick={() => resetFavicon()}
-						onkeydown={() => resetFavicon()}>{m.buttons_reset()}</button
+						onkeydown={() => resetFavicon()}
 					>
+						{m.buttons_reset()}
+					</button>
 				</div>
 			</div>
 		</div>
@@ -254,9 +256,9 @@ second (0–59, optional)
 			{m.settings_upsnap_version()}: (untracked)
 		{:else}
 			{m.settings_upsnap_version()}:
-			<a href="https://github.com/seriousm4x/UpSnap/releases/tag/{PUBLIC_VERSION}" class="link"
-				>{PUBLIC_VERSION}</a
-			>
+			<a href="https://github.com/seriousm4x/UpSnap/releases/tag/{PUBLIC_VERSION}" class="link">
+				{PUBLIC_VERSION}
+			</a>
 		{/if}
 	</div>
 {/if}

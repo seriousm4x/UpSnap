@@ -46,10 +46,7 @@ func SetPingJobs(app core.App) {
 		}
 
 		// expand ports field
-		expandFetchFunc := func(c *core.Collection, ids []string) ([]*core.Record, error) {
-			return app.FindRecordsByIds(c.Id, ids, nil)
-		}
-		merr := app.ExpandRecords(devices, []string{"ports"}, expandFetchFunc)
+		merr := app.ExpandRecords(devices, []string{"ports"}, nil)
 		if len(merr) > 0 {
 			log.Error("Failed to expand device ports", "errors", merr)
 			return

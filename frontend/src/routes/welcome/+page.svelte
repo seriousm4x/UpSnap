@@ -31,9 +31,9 @@
 						<p class="text-error text-sm">{m.welcome_not_ready()}</p>
 					{/if}
 					<div class="card-actions justify-end">
-						<button class="btn btn-success" onclick={checkAndContinue}
-							>{m.welcome_btn_done()}</button
-						>
+						<button class="btn btn-success" onclick={checkAndContinue}>
+							{m.welcome_btn_done()}
+						</button>
 					</div>
 				</div>
 			{/if}

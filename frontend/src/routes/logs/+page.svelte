@@ -368,9 +368,9 @@
 							onclick={() => showDetails(entry)}
 						>
 							<div class="w-32 shrink-0 p-3">
-								<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold"
-									><span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}</span
-								>
+								<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold">
+									<span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}
+								</span>
 							</div>
 							<div class="flex-1 p-3">
 								<p class="text-xs wrap-break-word whitespace-pre-wrap">{entry.message}</p>
@@ -387,9 +387,9 @@
 									</div>
 								{/if}
 							</div>
-							<time class="w-40 shrink-0 p-3 text-xs whitespace-nowrap"
-								>{new Date(entry.created).toLocaleString()}</time
-							>
+							<time class="w-40 shrink-0 p-3 text-xs whitespace-nowrap">
+								{new Date(entry.created).toLocaleString()}
+							</time>
 						</button>
 					{/each}
 				</div>
@@ -404,12 +404,12 @@
 							onclick={() => showDetails(entry)}
 						>
 							<div class="flex items-center justify-between gap-3">
-								<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold"
-									><span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}</span
-								>
-								<time class="text-base-content/60 text-xs"
-									>{new Date(entry.created).toLocaleString()}</time
-								>
+								<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold">
+									<span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}
+								</span>
+								<time class="text-base-content/60 text-xs">
+									{new Date(entry.created).toLocaleString()}
+								</time>
 							</div>
 							<p class="text-xs wrap-break-word whitespace-pre-wrap">{entry.message}</p>
 							{#if hasData(entry)}
@@ -432,8 +432,9 @@
 
 		{#if totalPages > 1}
 			<footer class="border-base-300 flex items-center justify-between border-t p-3">
-				<span class="text-base-content/60 text-sm">{currentPage} / {totalPages} ({totalItems})</span
-				>
+				<span class="text-base-content/60 text-sm">
+					{currentPage} / {totalPages} ({totalItems})
+				</span>
 				<div class="join">
 					<button
 						class="btn btn-sm join-item"
@@ -467,9 +468,9 @@
 				<dd class="break-all">{selectedLog.id}</dd>
 				<dt class="text-base-content/60">{m.logs_column_level()}</dt>
 				<dd>
-					<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold"
-						><span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}</span
-					>
+					<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold">
+						<span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}
+					</span>
 				</dd>
 				<dt class="text-base-content/60">{m.logs_column_message()}</dt>
 				<dd class="wrap-break-word whitespace-pre-wrap">{selectedLog.message}</dd>

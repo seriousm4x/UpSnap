@@ -108,16 +108,16 @@
 			<div class="mt-1 flex flex-row flex-wrap gap-2">
 				{#if device.wake_cron_enabled}
 					<div class="tooltip" data-tip={m.device_card_tooltip_wake_cron()}>
-						<span class="badge badge-success gap-1 p-3"
-							><Fa icon={faCircleArrowUp} />
+						<span class="badge badge-success gap-1 p-3">
+							<Fa icon={faCircleArrowUp} />
 							{nextCronDate(device.wake_cron)}
 						</span>
 					</div>
 				{/if}
 				{#if device.shutdown_cron_enabled}
 					<div class="tooltip" data-tip={m.device_card_tooltip_shutdown_cron()}>
-						<span class="badge badge-error gap-1 p-3"
-							><Fa icon={faCircleArrowDown} />
+						<span class="badge badge-error gap-1 p-3">
+							<Fa icon={faCircleArrowDown} />
 							{nextCronDate(device.shutdown_cron)}
 						</span>
 					</div>
