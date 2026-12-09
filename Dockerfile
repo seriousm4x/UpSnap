@@ -28,5 +28,5 @@ LABEL org.opencontainers.image.source="https://github.com/seriousm4x/UpSnap" \
     org.opencontainers.image.licenses="MIT"
 HEALTHCHECK --interval=10s \
     CMD curl -fs "http://${UPSNAP_HTTP_LISTEN}/api/health" || exit 1
-CMD ["serve","--http","${UPSNAP_HTTP_LISTEN}"]
+CMD ["serve"]
 ENTRYPOINT ["/app/upsnap"]

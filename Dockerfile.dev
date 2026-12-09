@@ -26,4 +26,5 @@ WORKDIR /app
 COPY --from=go /app/upsnap upsnap
 HEALTHCHECK --interval=10s \
     CMD curl -fs "http://${UPSNAP_HTTP_LISTEN}/api/health" || exit 1
-ENTRYPOINT ["sh", "-c", "./upsnap serve --http ${UPSNAP_HTTP_LISTEN}"]
+CMD ["serve"]
+ENTRYPOINT ["/app/upsnap"]
