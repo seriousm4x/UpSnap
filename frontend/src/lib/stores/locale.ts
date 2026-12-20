@@ -2,6 +2,7 @@ import { getLocale } from '$lib/paraglide/runtime';
 import type { Locale } from 'date-fns';
 import { arSA } from 'date-fns/locale/ar-SA';
 import { bg } from 'date-fns/locale/bg';
+import { ca } from 'date-fns/locale/ca';
 import { cs } from 'date-fns/locale/cs';
 import { de } from 'date-fns/locale/de';
 import { el } from 'date-fns/locale/el';
@@ -35,6 +36,9 @@ localeStore.subscribe((l: string) => {
 			break;
 		case 'bg-BG':
 			dateFnsLocale.set(bg);
+			break;
+		case 'ca-ES':
+			dateFnsLocale.set(ca);
 			break;
 		case 'cs-CZ':
 			dateFnsLocale.set(cs);
