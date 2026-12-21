@@ -54,7 +54,7 @@
 	let interval: number;
 	$effect(() => {
 		clearInterval(interval);
-		interval = setInterval(() => {
+		interval = window.setInterval(() => {
 			now = Date.now();
 		}, 1000);
 	});

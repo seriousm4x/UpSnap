@@ -7,8 +7,7 @@
 	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
 
-	export let device: Device;
-	export let index: number;
+	let { device = $bindable(), index }: { device: Device; index: number } = $props();
 
 	function deletePort(port: Port | RecordModel) {
 		if (port.id !== undefined) {

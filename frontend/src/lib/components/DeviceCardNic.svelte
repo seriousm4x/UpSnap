@@ -111,7 +111,7 @@
 			interval = 0;
 		}
 
-		interval = setInterval(() => {
+		interval = window.setInterval(() => {
 			timeout = Math.round((end - Date.now()) / 1000);
 
 			if (timeout <= 0 || device.status !== 'pending') {
@@ -158,8 +158,10 @@
 		<button class="btn btn-error btn-circle size-12"><Fa icon={faPowerOff} /></button>
 	{:else if device.status === 'online'}
 		<button
-			class="btn btn-success btn-circle size-12"
-			class:cursor-not-allowed={device.shutdown_cmd === ''}
+			class={[
+				'btn btn-success btn-circle size-12',
+				{ 'cursor-not-allowed': device.shutdown_cmd === '' }
+			]}
 		>
 			<Fa icon={faPowerOff} />
 		</button>

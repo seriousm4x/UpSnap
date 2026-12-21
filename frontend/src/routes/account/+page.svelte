@@ -180,19 +180,11 @@
 				{#each [...Array(10).keys()] as i (i)}
 					<div class="avatar">
 						<div
-							class="hover:ring-neutral w-11 rounded-full hover:ring-2 hover:ring-offset-2"
-							class:ring-2={newAvatar !== undefined
-								? i === newAvatar
-								: i === $pocketbase.authStore.record?.avatar}
-							class:ring-success={newAvatar !== undefined
-								? i === newAvatar
-								: i === $pocketbase.authStore.record?.avatar}
-							class:ring-offset-base-100={newAvatar !== undefined
-								? i === newAvatar
-								: i === $pocketbase.authStore.record?.avatar}
-							class:ring-offset-2={newAvatar !== undefined
-								? i === newAvatar
-								: i === $pocketbase.authStore.record?.avatar}
+							class={[
+								'hover:ring-neutral w-11 rounded-full hover:ring-2 hover:ring-offset-2',
+								i === (newAvatar ?? $pocketbase.authStore.record?.avatar) &&
+									'ring-success ring-offset-base-100 ring-2 ring-offset-2'
+							]}
 							onclick={() => (newAvatar = i)}
 							role="none"
 						>

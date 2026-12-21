@@ -12,11 +12,11 @@
 	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
 
-	export let device: Device;
+	let { device = $bindable() }: { device: Device } = $props();
 
 	let deleteModal: HTMLDialogElement;
-	let deviceGroups = [] as Group[];
-	let newGroup = '';
+	let deviceGroups = $state<Group[]>([]);
+	let newGroup = $state('');
 
 	onMount(async () => {
 		await getGroups();
@@ -30,9 +30,11 @@
 	const netmaskPattern =
 		'^(?:255\\.255\\.255\\.(?:255|254|252|248|240|224|192|128|0)|255\\.255\\.(?:255|254|252|248|240|224|192|128|0)\\.0|255\\.(?:255|254|252|248|240|224|192|128|0)\\.0\\.0|(?:255|254|252|248|240|224|192|128|0)\\.0\\.0\\.0)$';
 
-	$: if ($settingsPriv?.track_ip_interval === '' || !ipPattern.test(device.ip)) {
-		device.track_ip = false;
-	}
+	$effect(() => {
+		if ($settingsPriv?.track_ip_interval === '' || !ipPattern.test(device.ip)) {
+			device.track_ip = false;
+		}
+	});
 
 	async function save() {
 		// validate FQDN/IP
@@ -189,7 +191,6 @@
 		const i = device.groups.indexOf(group.id);
 		if (i !== -1) {
 			device.groups.splice(i, 1);
-			device.groups = device.groups;
 		}
 		$pocketbase
 			.collection('device_groups')
@@ -207,7 +208,6 @@
 		const i = device.groups.indexOf(id);
 		if (i !== -1) {
 			device.groups.splice(i, 1);
-			device.groups = device.groups;
 		} else {
 			device.groups = [...device.groups, id];
 		}

@@ -237,9 +237,11 @@
 			{/each}
 		</div>
 	{:else}
-		{@const sorted = $state
-			.snapshot(filteredDevices)
-			.sort((a, b) => a[orderBy].localeCompare(b[orderBy], $localeStore, { numeric: true }))}
+		{const sorted = $derived(
+			$state
+				.snapshot(filteredDevices)
+				.sort((a, b) => a[orderBy].localeCompare(b[orderBy], $localeStore, { numeric: true }))
+		)}
 		<div class={gridClass}>
 			{#each sorted as device (device.id)}
 				<DeviceCard bind:device={devices[devices.findIndex((d) => d.id === device.id)]} />

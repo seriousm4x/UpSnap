@@ -11,7 +11,7 @@
 	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
 
-	let device: Device = {
+	let device = $state({
 		name: '',
 		ip: '',
 		mac: '',
@@ -43,7 +43,7 @@
 		sol_user: '',
 		sol_password: '',
 		sol_port: 0
-	} as Device;
+	} as Device);
 	let activeTab = $state('manual');
 
 	$effect(() => {
@@ -79,7 +79,10 @@
 		{#each tabs as tab (tab)}
 			{#if tab.show}
 				<li>
-					<button class:menu-active={activeTab === tab.name} onclick={() => (activeTab = tab.name)}>
+					<button
+						class={{ 'menu-active': activeTab === tab.name }}
+						onclick={() => (activeTab = tab.name)}
+					>
 						{tab.ll_name}
 						<Fa icon={tab.icon} class="ms-2" />
 					</button>
@@ -90,7 +93,7 @@
 </div>
 
 {#if activeTab === 'manual'}
-	<DeviceForm {device} />
+	<DeviceForm bind:device />
 {:else}
 	<NetworkScan />
 {/if}

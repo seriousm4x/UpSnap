@@ -53,7 +53,7 @@
 	</div>
 {:else if device}
 	<h1 class="mb-8 text-3xl font-bold sm:break-all">{device.name}</h1>
-	<DeviceForm {device} />
+	<DeviceForm bind:device />
 {:else}
 	<PageLoading />
 {/if}

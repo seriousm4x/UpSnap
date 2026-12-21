@@ -58,14 +58,14 @@
 		'abyss',
 		'silk'
 	];
-	let activeTheme: string | null = '';
-	let avatar = $pocketbase.authStore.record?.avatar;
+	let activeTheme = $state<string | null>('');
+	let avatar = $state($pocketbase.authStore.record?.avatar);
 
 	onMount(() => {
 		themeChange(false);
 		activeTheme = document.documentElement.getAttribute('data-theme');
 
-		$pocketbase.authStore.onChange(() => {
+		return $pocketbase.authStore.onChange(() => {
 			avatar = $pocketbase.authStore.record?.avatar;
 		});
 	});
@@ -115,8 +115,7 @@
 				<li>
 					<a
 						href={resolve('/')}
-						class="px-4 py-2"
-						class:active={page.url.pathname === resolve('/')}
+						class={['px-4 py-2', { active: page.url.pathname === resolve('/') }]}
 					>
 						<Fa icon={faHome} />{m.home_page_title()}
 					</a>
@@ -125,8 +124,7 @@
 					<li>
 						<a
 							href={resolve('/users')}
-							class="px-4 py-2"
-							class:active={page.url.pathname.startsWith(resolve('/users'))}
+							class={['px-4 py-2', { active: page.url.pathname.startsWith(resolve('/users')) }]}
 						>
 							<Fa icon={faUsersGear} />{m.users_page_title()}
 						</a>
@@ -134,8 +132,7 @@
 					<li>
 						<a
 							href={resolve('/settings/')}
-							class="px-4 py-2"
-							class:active={page.url.pathname.startsWith(resolve('/settings'))}
+							class={['px-4 py-2', { active: page.url.pathname.startsWith(resolve('/settings')) }]}
 						>
 							<Fa icon={faCog} />{m.settings_page_title()}
 						</a>
@@ -143,8 +140,7 @@
 					<li>
 						<a
 							href={resolve('/logs/')}
-							class="px-4 py-2"
-							class:active={page.url.pathname.startsWith(resolve('/logs'))}
+							class={['px-4 py-2', { active: page.url.pathname.startsWith(resolve('/logs')) }]}
 						>
 							<Fa icon={faListUl} />{m.logs_page_title()}
 						</a>
@@ -203,7 +199,10 @@
 		{/if}
 		<ul class="menu menu-horizontal h-full gap-1 px-1">
 			<li class="h-full">
-				<a href={resolve('/')} class="p-2" class:menu-active={page.url.pathname === resolve('/')}>
+				<a
+					href={resolve('/')}
+					class={['p-2', { 'menu-active': page.url.pathname === resolve('/') }]}
+				>
 					<Fa icon={faHome} />{m.home_page_title()}
 				</a>
 			</li>
@@ -211,8 +210,7 @@
 				<li class="h-full">
 					<a
 						href={resolve('/users')}
-						class="p-2"
-						class:menu-active={page.url.pathname.startsWith(resolve('/users'))}
+						class={['p-2', { 'menu-active': page.url.pathname.startsWith(resolve('/users')) }]}
 					>
 						<Fa icon={faUsersGear} />{m.users_page_title()}
 					</a>
@@ -220,8 +218,7 @@
 				<li class="h-full">
 					<a
 						href={resolve('/settings/')}
-						class="p-2"
-						class:menu-active={page.url.pathname.startsWith(resolve('/settings'))}
+						class={['p-2', { 'menu-active': page.url.pathname.startsWith(resolve('/settings')) }]}
 					>
 						<Fa icon={faCog} />{m.settings_page_title()}
 					</a>
@@ -229,8 +226,7 @@
 				<li class="h-full">
 					<a
 						href={resolve('/logs/')}
-						class="p-2"
-						class:menu-active={page.url.pathname.startsWith(resolve('/logs'))}
+						class={['p-2', { 'menu-active': page.url.pathname.startsWith(resolve('/logs')) }]}
 					>
 						<Fa icon={faListUl} />{m.logs_page_title()}
 					</a>

@@ -362,7 +362,7 @@
 
 				<div class="divide-base-300 divide-y">
 					{#each logs as entry (entry.id)}
-						{@const meta = levelMeta(entry.level)}
+						{const meta = $derived(levelMeta(entry.level))}
 						<button
 							class="hover:bg-base-200 flex w-full cursor-pointer items-start text-left"
 							onclick={() => showDetails(entry)}
@@ -397,7 +397,7 @@
 
 			<ul class="divide-base-300 divide-y md:hidden">
 				{#each logs as entry (entry.id)}
-					{@const meta = levelMeta(entry.level)}
+					{const meta = $derived(levelMeta(entry.level))}
 					<li>
 						<button
 							class="hover:bg-base-200 flex w-full cursor-pointer flex-col gap-2 p-4 text-left"
@@ -461,7 +461,7 @@
 <dialog class="modal" bind:this={detailsDialog}>
 	<div class="modal-box max-w-3xl">
 		{#if selectedLog}
-			{@const meta = levelMeta(selectedLog.level)}
+			{const meta = $derived(levelMeta(selectedLog.level))}
 			<h2 class="text-lg font-bold">{m.logs_column_data()}</h2>
 			<dl class="mt-4 grid items-center gap-x-6 gap-y-2 text-xs sm:grid-cols-[auto_1fr]">
 				<dt class="text-base-content/60">ID</dt>

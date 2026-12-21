@@ -14,17 +14,17 @@
 	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
 
-	let scanRange = '';
-	let scanRunning = false;
-	let scanResponse: ScanResponse = {
+	let scanRange = $state('');
+	let scanRunning = $state(false);
+	let scanResponse = $state<ScanResponse>({
 		netmask: '',
 		devices: []
-	};
-	let addAllCheckbox = true;
-	let replaceNetmaskCheckbox = false;
-	let replaceNetmask = '';
+	});
+	let addAllCheckbox = $state(true);
+	let replaceNetmaskCheckbox = $state(false);
+	let replaceNetmask = $state('');
 
-	let loading = true;
+	let loading = $state(true);
 
 	onMount(() => {
 		if (!$settingsPriv) {
