@@ -78,7 +78,7 @@
 				scanResponse = data as ScanResponse;
 			})
 			.catch((err) => {
-				toast.error(err);
+				toast.error(typeof err?.message === 'string' ? err.message : String(err));
 			})
 			.finally(() => (scanRunning = false));
 	}
