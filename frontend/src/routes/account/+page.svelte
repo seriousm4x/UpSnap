@@ -18,6 +18,7 @@
 	const languageEmojis = {
 		'ar-SA': '🇸🇦',
 		'bg-BG': '🇧🇬',
+		'ca-ES': '🇪🇸',
 		'cs-CZ': '🇨🇿',
 		'de-DE': '🇩🇪',
 		'el-GR': '🇬🇷',
