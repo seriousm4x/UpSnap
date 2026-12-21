@@ -146,6 +146,7 @@ UpSnap is available in the following languages so far:
 
 - 🇸🇦 **Arabic (Saudi Arabia)** (ar-SA)
 - 🇧🇬 **Bulgarian (Bulgaria)** (bg-BG)
+- 🇪🇸 **Catalan (Spain)** (ca-ES)
 - 🇨🇿 **Czech (Czech republic)** (cs-CZ)
 - 🇩🇪 **German (Germany)** (de-DE)
 - 🇬🇷 **Greek (Greece)** (el-GR)
