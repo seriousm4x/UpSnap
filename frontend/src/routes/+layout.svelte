@@ -3,6 +3,7 @@
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Navbar from '$lib/components/Navbar.svelte';
+	import PageLoading from '$lib/components/PageLoading.svelte';
 	import Transition from '$lib/components/Transition.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localeStore } from '$lib/stores/locale';
@@ -10,12 +11,15 @@
 	import { settingsPriv, settingsPub } from '$lib/stores/settings';
 	import type { Permission } from '$lib/types/permission';
 	import type { SettingsPrivate, SettingsPublic } from '$lib/types/settings';
+	import { ClientResponseError } from 'pocketbase';
 	import { onMount } from 'svelte';
 	import toast, { Toaster, type ToastOptions } from 'svelte-french-toast';
 	import '../app.css';
 
 	let { children } = $props();
 	let authIsValid = $state(false);
+	let ready = $state(false);
+	let startupError = $state<string>();
 
 	const toastOptions: ToastOptions = {
 		duration: 5000
@@ -36,8 +40,8 @@
 		setHTMLdir($localeStore);
 	});
 
-	onMount(async () => {
-		$pocketbase.authStore.onChange(() => {
+	onMount(() => {
+		const unsubscribe = $pocketbase.authStore.onChange(() => {
 			authIsValid = $pocketbase.authStore.isValid;
 
 			// load user permissions
@@ -59,57 +63,54 @@
 			}
 		});
 
-		// set settingsPub store on load
-		if (!$settingsPub) {
-			const res = await $pocketbase.collection('settings_public').getFirstListItem('');
-			settingsPub.set(res as SettingsPublic);
-		}
-
-		// redirect to welcome page if setup is not completed
-		if ($settingsPub.setup_completed === false) {
-			$pocketbase.authStore.clear();
-			if (page.url.pathname !== '/welcome/') {
-				goto(resolve('/welcome'));
-			}
-			return;
-		}
-
-		// refresh auth token
-		if ($pocketbase.authStore.isSuperuser) {
-			await $pocketbase
-				.collection('_superusers')
-				.authRefresh()
-				.then(async () => {
-					// set settingsPriv store on load
-					if (!$settingsPriv) {
-						const res = await $pocketbase.collection('settings_private').getFirstListItem('');
-						settingsPriv.set(res as SettingsPrivate);
-					}
-				})
-				.catch((err) => {
-					// clear the store only on invalidated/expired token
-					const status = err?.status << 0;
-					if (status == 401 || status == 403) {
-						$pocketbase.authStore.clear();
-						goto(resolve('/login'));
-					} else {
-						console.log('NOT CLEARED');
-					}
-				});
-		} else {
-			await $pocketbase
-				.collection('users')
-				.authRefresh()
-				.catch((err) => {
-					// clear the store only on invalidated/expired token
-					const status = err?.status << 0;
-					if (status == 401 || status == 403) {
-						$pocketbase.authStore.clear();
-						goto(resolve('/login'));
-					}
-				});
-		}
+		initialize();
+		return unsubscribe;
 	});
+
+	async function refreshSession() {
+		if (!$pocketbase.authStore.isValid) return;
+
+		const collection = $pocketbase.authStore.isSuperuser ? '_superusers' : 'users';
+		try {
+			await $pocketbase.collection(collection).authRefresh();
+		} catch (err) {
+			// Keep the saved session so a temporary outage can be retried.
+			if (!(err instanceof ClientResponseError && [401, 403].includes(err.status))) throw err;
+			$pocketbase.authStore.clear();
+		}
+	}
+
+	async function initialize() {
+		startupError = undefined;
+		try {
+			if (!$settingsPub) {
+				const res = await $pocketbase.collection('settings_public').getFirstListItem('');
+				settingsPub.set(res as SettingsPublic);
+			}
+
+			if (!$settingsPub.setup_completed) {
+				$pocketbase.authStore.clear();
+				if (page.route.id !== '/welcome') await goto(resolve('/welcome'));
+			} else {
+				await refreshSession();
+				if (!$pocketbase.authStore.isValid) {
+					if ($pocketbase.authStore.token) $pocketbase.authStore.clear();
+					if (page.route.id !== '/login') await goto(resolve('/login'), { replaceState: true });
+				} else if ($pocketbase.authStore.isSuperuser && !$settingsPriv) {
+					const res = await $pocketbase.collection('settings_private').getFirstListItem('');
+					settingsPriv.set(res as SettingsPrivate);
+				}
+			}
+			ready = true;
+		} catch (err) {
+			startupError = err instanceof Error ? err.message : String(err);
+		}
+	}
+
+	function login() {
+		$pocketbase.authStore.clear();
+		initialize();
+	}
 </script>
 
 <svelte:head>
@@ -131,7 +132,7 @@
 	{/if}
 </svelte:head>
 
-{#if authIsValid && !page.url.pathname.startsWith(resolve('/welcome'))}
+{#if ready && authIsValid && !page.url.pathname.startsWith(resolve('/welcome'))}
 	<Navbar />
 {/if}
 
@@ -139,6 +140,20 @@
 
 <Transition url={page.url}>
 	<div class="container mx-auto mb-4 p-2">
-		{@render children()}
+		{#if ready}
+			{@render children()}
+		{:else if startupError !== undefined}
+			<div role="alert" class="alert alert-error mx-auto max-w-lg">
+				<span>{startupError}</span>
+				<div class="flex gap-2">
+					<button class="btn btn-sm" onclick={initialize}>{m.logs_refresh()}</button>
+					{#if $pocketbase.authStore.token}
+						<button class="btn btn-sm" onclick={login}>{m.login_btn_login()}</button>
+					{/if}
+				</div>
+			</div>
+		{:else}
+			<PageLoading />
+		{/if}
 	</div>
 </Transition>
