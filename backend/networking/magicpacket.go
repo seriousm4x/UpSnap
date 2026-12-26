@@ -4,22 +4,41 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/mdlayher/wol"
 )
+
+func wakeTargets(primary, extra string) ([]net.HardwareAddr, error) {
+	raw := []string{primary}
+	if extra != "" {
+		raw = append(raw, strings.Split(extra, ",")...)
+	}
+	var targets []net.HardwareAddr
+	seen := make(map[string]bool)
+	for _, address := range raw {
+		mac, err := net.ParseMAC(address)
+		if err != nil || len(mac) != 6 {
+			return nil, fmt.Errorf("invalid wake MAC address %q", address)
+		}
+		if !seen[mac.String()] {
+			targets = append(targets, mac)
+			seen[mac.String()] = true
+		}
+	}
+	return targets, nil
+}
 
 func SendMagicPacket(device *core.Record) error {
 	ip, err := ResolveToIPAddr(device.GetString("ip"))
 	if err != nil {
 		return err
 	}
-	mac := device.GetString("mac")
 	netmask := device.GetString("netmask")
 	password := device.GetString("password")
 
-	// parse inputs
-	parsedMac, err := net.ParseMAC(mac)
+	targets, err := wakeTargets(device.GetString("mac"), device.GetString("wake_macs"))
 	if err != nil {
 		return err
 	}
@@ -47,20 +66,10 @@ func SendMagicPacket(device *core.Record) error {
 		return errors.New("error: password must be 0, 4 or 6 characters long")
 	}
 
-	// an IP was provided or FQDN resolved to an IP so calculate broadcast destination based on that
-	if ip != "" {
-		broadcastIp, err = getBroadcastIp(ip, netmask)
-		if err != nil {
+	for _, target := range targets {
+		if err := wakeUDP(broadcastIp, ip, target, bytePassword); err != nil {
 			return err
 		}
-	} else {
-		// No IP available, so no broadcast IP can be calculated. This occurs if FQDN is .local and the device is powered off
-		broadcastIp = ""
-	}
-
-	// send wake
-	if err := wakeUDP(broadcastIp, ip, parsedMac, bytePassword); err != nil {
-		return err
 	}
 	return nil
 }

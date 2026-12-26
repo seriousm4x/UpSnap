@@ -3,25 +3,16 @@
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
-	import { backendUrl, permission, pocketbase } from '$lib/stores/pocketbase';
+	import { permission, pocketbase } from '$lib/stores/pocketbase';
+	import Brand from './Brand.svelte';
 	import { settingsPub } from '$lib/stores/settings';
-	import {
-		faCheck,
-		faChevronDown,
-		faCog,
-		faDoorOpen,
-		faHome,
-		faListUl,
-		faPlus,
-		faSwatchbook,
-		faUserGear,
-		faUsersGear
-	} from '@fortawesome/free-solid-svg-icons';
+	import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
 	import { onMount } from 'svelte';
 	import Fa from 'svelte-fa';
 	import { themeChange } from 'theme-change';
 
 	let availableThemes = [
+		'console',
 		'light',
 		'dark',
 		'cupcake',
@@ -79,12 +70,12 @@
 	}
 </script>
 
-<div class="navbar bg-base-100">
-	<div class="justify-start">
+<div class="navbar mx-auto max-w-[1440px] px-2 max-md:min-h-12 max-md:py-1 md:px-6 xl:px-10">
+	<div class="flex min-w-0 items-center justify-start">
 		<div class="dropdown">
 			<label
 				tabindex="-1"
-				class="btn btn-ghost {$settingsPub?.website_title ? 'lg:hidden' : 'md:hidden'}"
+				class="btn btn-square btn-ghost {$settingsPub?.website_title ? 'lg:hidden' : 'md:hidden'}"
 				for="mobile-menu"
 			>
 				<svg
@@ -117,7 +108,7 @@
 						href={resolve('/')}
 						class={['px-4 py-2', { active: page.url.pathname === resolve('/') }]}
 					>
-						<Fa icon={faHome} />{m.home_page_title()}
+						{m.home_page_title()}
 					</a>
 				</li>
 				{#if $pocketbase.authStore.isSuperuser}
@@ -126,7 +117,7 @@
 							href={resolve('/users')}
 							class={['px-4 py-2', { active: page.url.pathname.startsWith(resolve('/users')) }]}
 						>
-							<Fa icon={faUsersGear} />{m.users_page_title()}
+							{m.users_page_title()}
 						</a>
 					</li>
 					<li>
@@ -134,7 +125,7 @@
 							href={resolve('/settings/')}
 							class={['px-4 py-2', { active: page.url.pathname.startsWith(resolve('/settings')) }]}
 						>
-							<Fa icon={faCog} />{m.settings_page_title()}
+							{m.settings_page_title()}
 						</a>
 					</li>
 					<li>
@@ -142,16 +133,13 @@
 							href={resolve('/logs/')}
 							class={['px-4 py-2', { active: page.url.pathname.startsWith(resolve('/logs')) }]}
 						>
-							<Fa icon={faListUl} />{m.logs_page_title()}
+							{m.logs_page_title()}
 						</a>
 					</li>
 				{/if}
 				<li>
 					<details>
-						<summary>
-							<Fa icon={faSwatchbook} />
-							Themes
-						</summary>
+						<summary>{m.navbar_theme()}</summary>
 						<ul>
 							<div class="h-fit max-h-72 overflow-scroll">
 								{#each availableThemes as theme (theme)}
@@ -182,28 +170,18 @@
 				</li>
 			</ul>
 		</div>
-		<a class="btn btn-ghost h-full border-0 px-2 text-xl" href={resolve('/')}>
-			<img
-				src={$settingsPub?.id && $settingsPub?.favicon
-					? `${backendUrl}api/files/settings_public/${$settingsPub?.id}/${$settingsPub?.favicon}`
-					: asset('/gopher.svg')}
-				alt={$settingsPub?.website_title ? $settingsPub?.website_title : 'UpSnap'}
-				width="45"
-				height="45"
-			/>
+		<a class="flex max-w-56 min-w-0 items-center pe-2 md:pe-5" href={resolve('/')}>
+			<Brand />
 		</a>
 	</div>
 	<div class="hidden {$settingsPub?.website_title ? 'lg:flex' : 'md:flex'}">
-		{#if $settingsPub?.website_title}
-			<span class="self-center px-2">{$settingsPub?.website_title}</span>
-		{/if}
-		<ul class="menu menu-horizontal h-full gap-1 px-1">
+		<ul class="menu menu-horizontal h-full flex-nowrap gap-1 ps-3">
 			<li class="h-full">
 				<a
 					href={resolve('/')}
 					class={['p-2', { 'menu-active': page.url.pathname === resolve('/') }]}
 				>
-					<Fa icon={faHome} />{m.home_page_title()}
+					{m.home_page_title()}
 				</a>
 			</li>
 			{#if $pocketbase.authStore.isSuperuser}
@@ -212,7 +190,7 @@
 						href={resolve('/users')}
 						class={['p-2', { 'menu-active': page.url.pathname.startsWith(resolve('/users')) }]}
 					>
-						<Fa icon={faUsersGear} />{m.users_page_title()}
+						{m.users_page_title()}
 					</a>
 				</li>
 				<li class="h-full">
@@ -220,7 +198,7 @@
 						href={resolve('/settings/')}
 						class={['p-2', { 'menu-active': page.url.pathname.startsWith(resolve('/settings')) }]}
 					>
-						<Fa icon={faCog} />{m.settings_page_title()}
+						{m.settings_page_title()}
 					</a>
 				</li>
 				<li class="h-full">
@@ -228,13 +206,12 @@
 						href={resolve('/logs/')}
 						class={['p-2', { 'menu-active': page.url.pathname.startsWith(resolve('/logs')) }]}
 					>
-						<Fa icon={faListUl} />{m.logs_page_title()}
+						{m.logs_page_title()}
 					</a>
 				</li>
 			{/if}
 			<div class="dropdown dropdown-end">
 				<button class="btn btn-ghost hover:bg-base-content/10 h-full border-0 p-2" tabindex="0">
-					<Fa icon={faSwatchbook} />
 					<span class="font-normal">{m.navbar_theme()}</span>
 					<Fa icon={faChevronDown} />
 				</button>
@@ -267,18 +244,22 @@
 			</div>
 		</ul>
 	</div>
-	<div class="ms-auto justify-end">
+	<div class="ms-auto shrink-0 justify-end">
 		{#if $pocketbase.authStore?.record !== null}
 			{#if $pocketbase.authStore.isSuperuser || $permission.create}
-				<a class="btn btn-success me-4" href={resolve('/device/new')}>
-					<Fa icon={faPlus} />
-					{m.navbar_new()}
+				<a class="btn btn-primary btn-sm me-3" href={resolve('/device/new')}>
+					<span class="lg:hidden">{m.navbar_new()}</span><span class="max-lg:hidden">
+						{m.device_page_title()}
+					</span>
 				</a>
 			{/if}
 			<div class="dropdown dropdown-end">
 				<label tabindex="-1" class="avatar btn btn-circle btn-ghost" for="avatar">
-					<div class="w-10 rounded-full" id="avatar">
-						<img src={asset(`/avatars/avatar${avatar}.svg`)} alt="Avatar {avatar}" />
+					<div class="w-10 rounded-full max-md:w-8" id="avatar">
+						<img
+							src={asset(`/avatars/avatar${avatar}.svg`)}
+							alt="{m.account_avatar_title()} {avatar}"
+						/>
 					</div>
 				</label>
 				<ul
@@ -291,11 +272,11 @@
 							: $pocketbase.authStore.record?.username}
 					</li>
 					<li>
-						<a href={resolve('/account')}><Fa icon={faUserGear} />{m.navbar_edit_account()}</a>
+						<a href={resolve('/account')}>{m.navbar_edit_account()}</a>
 					</li>
 					<li>
 						<div onclick={async () => logout()} onkeydown={async () => logout()} role="none">
-							<Fa icon={faDoorOpen} />{m.navbar_logout()}
+							{m.navbar_logout()}
 						</div>
 					</li>
 				</ul>

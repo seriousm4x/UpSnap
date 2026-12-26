@@ -2,12 +2,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import DeviceFormPort from '$lib/components/DeviceFormPort.svelte';
-	import { nextCronDate, parseCron as validateCron } from '$lib/helpers/cron';
+	import SectionIndex from '$lib/components/SectionIndex.svelte';
+	import { icons } from '$lib/helpers/devices';
+	import { cronSyntax, nextCronDate, parseCron as validateCron } from '$lib/helpers/cron';
 	import { m } from '$lib/paraglide/messages';
 	import { permission, pocketbase } from '$lib/stores/pocketbase';
 	import { settingsPriv } from '$lib/stores/settings';
 	import type { Device, Group, Port } from '$lib/types/device';
-	import { faSave, faTrash, faX } from '@fortawesome/free-solid-svg-icons';
+	import { faX } from '@fortawesome/free-solid-svg-icons';
 	import { onMount } from 'svelte';
 	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
@@ -17,6 +19,17 @@
 	let deleteModal: HTMLDialogElement;
 	let deviceGroups = $state<Group[]>([]);
 	let newGroup = $state('');
+	const sections = {
+		general: m.device_general(),
+		ports: m.device_ports(),
+		link: m.device_link(),
+		ping: m.device_ping(),
+		wake: m.device_wake(),
+		shutdown: m.device_shutdown(),
+		sleep: 'Sleep-On-LAN',
+		password: m.device_password(),
+		groups: m.device_groups()
+	};
 
 	onMount(async () => {
 		await getGroups();
@@ -26,7 +39,8 @@
 		/^(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?$/u;
 	const ipPattern =
 		/^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
-	const macPattern = '^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$';
+	const macPattern =
+		'(?:[a-fA-F0-9]{2}(?::[a-fA-F0-9]{2}){5}|[a-fA-F0-9]{2}(?:-[a-fA-F0-9]{2}){5})';
 	const netmaskPattern =
 		'^(?:255\\.255\\.255\\.(?:255|254|252|248|240|224|192|128|0)|255\\.255\\.(?:255|254|252|248|240|224|192|128|0)\\.0|255\\.(?:255|254|252|248|240|224|192|128|0)\\.0\\.0|(?:255|254|252|248|240|224|192|128|0)\\.0\\.0\\.0)$';
 
@@ -70,6 +84,7 @@
 		);
 		device.ip = device.ip.replaceAll(' ', '');
 		device.mac = device.mac.replaceAll(' ', '');
+		device.wake_macs = device.wake_macs?.replaceAll(' ', '') ?? '';
 		device.netmask = device.netmask.replaceAll(' ', '');
 		device.wake_cmd = device.wake_cmd.trim();
 		device.shutdown_cmd = device.shutdown_cmd.trim();
@@ -214,35 +229,45 @@
 	}
 </script>
 
-<form
-	onsubmit={(e) => {
-		e.preventDefault();
-		save();
-	}}
-	class="flex w-full flex-col"
->
-	<div class="card bg-base-200 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_general()}</h2>
-			<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+<div class="editor">
+	<SectionIndex title={m.device_page_title()} {sections} />
+	<form
+		onsubmit={(e) => {
+			e.preventDefault();
+			save();
+		}}
+		class="min-w-0"
+	>
+		<section class="form-section">
+			<h2 id="general" tabindex="-1">{sections.general}</h2>
+			<details class="order-last">
+				<summary class="cursor-pointer text-sm">{m.device_icon()} {device.icon || ''}</summary>
+				<div class="flex flex-wrap gap-1">
+					{#each icons as icon (icon)}
+						<button
+							type="button"
+							class={['btn btn-square text-lg', device.icon === icon ? 'btn-primary' : 'btn-ghost']}
+							aria-pressed={device.icon === icon}
+							onclick={() => (device.icon = device.icon === icon ? '' : icon)}
+						>
+							{icon}
+						</button>
+					{/each}
+				</div>
+			</details>
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<fieldset class="fieldset">
-					<label class="floating-label mt-2">
+					<label class="field">
 						<span>{m.device_general_name()} <span class="text-error">*</span></span>
-						<input
-							type="text"
-							placeholder={m.device_general_name()}
-							class="input"
-							bind:value={device.name}
-							required
-						/>
+						<input type="text" class="input" bind:value={device.name} required />
 					</label>
 				</fieldset>
 				<fieldset class="fieldset">
-					<label class="floating-label mt-2">
+					<label class="field">
 						<span>{m.device_general_ip()} <span class="text-error">*</span></span>
 						<input
 							type="text"
-							placeholder={m.device_general_ip()}
+							placeholder="192.168.1.10"
 							class="input"
 							maxlength="255"
 							bind:value={device.ip}
@@ -251,11 +276,11 @@
 					</label>
 				</fieldset>
 				<fieldset class="fieldset">
-					<label class="floating-label mt-2">
+					<label class="field">
 						<span>{m.device_general_mac()} <span class="text-error">*</span></span>
 						<input
 							type="text"
-							placeholder={m.device_general_mac()}
+							placeholder="00:11:22:33:44:55"
 							class="input"
 							maxlength="18"
 							pattern={macPattern}
@@ -265,11 +290,11 @@
 					</label>
 				</fieldset>
 				<fieldset class="fieldset">
-					<label class="floating-label mt-2">
+					<label class="field">
 						<span>{m.device_general_netmask()} <span class="text-error">*</span></span>
 						<input
 							type="text"
-							placeholder={m.device_general_netmask()}
+							placeholder="255.255.255.0"
 							class="input"
 							maxlength="16"
 							pattern={netmaskPattern}
@@ -278,22 +303,16 @@
 						/>
 					</label>
 				</fieldset>
-				<fieldset class="fieldset">
-					<label class="floating-label mt-2">
+				<fieldset class="fieldset col-span-full">
+					<label class="field">
 						<span>{m.device_general_description()}</span>
-						<input
-							type="text"
-							placeholder={m.device_general_description()}
-							class="input"
-							bind:value={device.description}
-						/>
+						<input type="text" class="input" bind:value={device.description} />
 					</label>
 				</fieldset>
-				<span class="badge text-error self-center">* {m.device_general_required_field()}</span>
+				<span class="text-xs opacity-70">* {m.device_general_required_field()}</span>
 			</div>
-			<fieldset class="fieldset bg-base-100 border-base-300 rounded-box mt-2 w-fit border p-4">
-				<legend class="fieldset-legend">{m.device_general_track_ip()}</legend>
-				<label class="fieldset-label">
+			<fieldset class="fieldset">
+				<label class="flex items-center gap-2 text-sm">
 					<input
 						type="checkbox"
 						bind:checked={device.track_ip}
@@ -302,16 +321,14 @@
 					/>
 					{m.device_general_track_ip()}
 				</label>
-				<p class="fieldset-label max-w-md">{m.device_general_track_ip_desc()}</p>
+				<p class="fieldset-label max-w-prose">{m.device_general_track_ip_desc()}</p>
 			</fieldset>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_ports()}</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="ports" tabindex="-1">{sections.ports}</h2>
 			<p>{m.device_ports_desc()}</p>
 			<div class="w-full">
-				<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
 					{#each device.expand.ports as _, index (index)}
 						<DeviceFormPort bind:device {index} />
@@ -325,28 +342,21 @@
 					{m.device_ports_add_new()}
 				</button>
 			</div>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_link()}</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="link" tabindex="-1">{sections.link}</h2>
 			<p>
 				{m.device_link_desc()}
 			</p>
-			<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<fieldset class="fieldset">
-					<label class="floating-label mt-2">
+					<label class="field">
 						<span>{m.device_link()}</span>
-						<input
-							type="url"
-							placeholder={m.device_link()}
-							class="input"
-							bind:value={device.link}
-						/>
+						<input type="url" placeholder="https://" class="input" bind:value={device.link} />
 					</label>
 				</fieldset>
 				<fieldset class="fieldset">
-					<label class="floating-label mt-2">
+					<label class="field">
 						<span>{m.device_link_open()}</span>
 						<select class="select" bind:value={device.link_open}>
 							<option value="">{m.device_link_open_no()}</option>
@@ -356,11 +366,9 @@
 					</label>
 				</fieldset>
 			</div>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_ping()}</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="ping" tabindex="-1">{sections.ping}</h2>
 			<p>
 				<!-- eslint-disable svelte/no-at-html-tags -->
 				{@html m.device_ping_desc()}
@@ -376,16 +384,24 @@
 					/>
 				</label>
 			</fieldset>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_wake()}</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="wake" tabindex="-1">{sections.wake}</h2>
 			<p>
 				{@html m.device_wake_desc()}
 				<!-- eslint-disable svelte/no-at-html-tags -->
 				{@html m.settings_ping_interval_desc2()}
 			</p>
+			<label class="fieldset">
+				<span class="fieldset-legend">{m.device_wake_macs()}</span>
+				<input
+					class="input w-full max-w-xl font-mono"
+					placeholder="02:00:00:00:00:01, 02:00:00:00:00:02"
+					pattern={` *${macPattern}(?: *, *${macPattern}){0,7} *`}
+					bind:value={device.wake_macs}
+				/>
+				<span class="opacity-75">{m.device_wake_macs_hint()}</span>
+			</label>
 			<div class="flex flex-row flex-wrap gap-4">
 				<fieldset class="fieldset">
 					<label class="floating-label mt-2">
@@ -444,22 +460,17 @@
 								{#await validateCron(device.wake_cron)}
 									<span class="loading loading-spinner loading-xs"></span>
 								{:then valid}
-									{valid ? '✅ ' + nextCronDate(device.wake_cron) : m.settings_invalid_cron()}
+									{valid ? nextCronDate(device.wake_cron) : m.settings_invalid_cron()}
 								{/await}
 							</p>
 						{/if}
 					</label>
 					{#if device.wake_cron_enabled}
-						<pre class="bg-base-100 text-base-content/80 w-fit rounded p-2"><code
-								>* * * * * *
-| | | | | |
-| | | | | day of the week (0–6)
-| | | | month (1–12)
-| | | day of the month (1–31)
-| | hour (0–23)
-| minute (0–59)
-second (0–59, optional)
-</code></pre>
+						<pre
+							dir="ltr"
+							class="bg-base-100 text-base-content/80 w-fit max-w-full overflow-x-auto rounded p-2"><code
+								>{cronSyntax()}</code
+							></pre>
 					{/if}
 				</fieldset>
 				<fieldset class="fieldset bg-base-100 border-base-300 rounded-box w-64 border p-4">
@@ -474,11 +485,9 @@ second (0–59, optional)
 					</label>
 				</fieldset>
 			</div>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_shutdown()}</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="shutdown" tabindex="-1">{sections.shutdown}</h2>
 			<p>
 				<!-- eslint-disable svelte/no-at-html-tags -->
 				{@html m.device_shutdown_desc()}
@@ -558,22 +567,17 @@ second (0–59, optional)
 								{#await validateCron(device.shutdown_cron)}
 									<span class="loading loading-spinner loading-xs"></span>
 								{:then valid}
-									{valid ? '✅ ' + nextCronDate(device.shutdown_cron) : m.settings_invalid_cron()}
+									{valid ? nextCronDate(device.shutdown_cron) : m.settings_invalid_cron()}
 								{/await}
 							</p>
 						{/if}
 					</label>
 					{#if device.shutdown_cron_enabled}
-						<pre class="bg-base-100 text-base-content/80 w-fit rounded p-2"><code
-								>* * * * * *
-| | | | | |
-| | | | | day of the week (0–6)
-| | | | month (1–12)
-| | | day of the month (1–31)
-| | hour (0–23)
-| minute (0–59)
-second (0–59, optional)
-</code></pre>
+						<pre
+							dir="ltr"
+							class="bg-base-100 text-base-content/80 w-fit max-w-full overflow-x-auto rounded p-2"><code
+								>{cronSyntax()}</code
+							></pre>
 					{/if}
 				</fieldset>
 				<fieldset class="fieldset bg-base-100 border-base-300 rounded-box w-64 border p-4">
@@ -588,11 +592,9 @@ second (0–59, optional)
 					</label>
 				</fieldset>
 			</div>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">Sleep-On-LAN</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="sleep" tabindex="-1">{sections.sleep}</h2>
 			<p>
 				<!-- eslint-disable svelte/no-at-html-tags -->
 				{@html m.device_sol_desc1()}
@@ -676,11 +678,9 @@ second (0–59, optional)
 					</fieldset>
 				{/if}
 			</div>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_password()}</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="password" tabindex="-1">{sections.password}</h2>
 			<p>
 				<!-- eslint-disable svelte/no-at-html-tags -->
 				{@html m.device_password_desc()}
@@ -697,18 +697,16 @@ second (0–59, optional)
 					/>
 				</label>
 			</fieldset>
-		</div>
-	</div>
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.device_groups()}</h2>
+		</section>
+		<section class="form-section">
+			<h2 id="groups" tabindex="-1">{sections.groups}</h2>
 			<p>
 				{m.device_groups_desc()}
 			</p>
 			<div class="flex flex-row flex-wrap gap-2">
 				{#each deviceGroups as group (group.id)}
 					<div class="join">
-						<div class=" tooltip" data-tip="Delete">
+						<div class="tooltip" data-tip={m.buttons_delete()}>
 							<button
 								class="btn btn-error join-item"
 								type="button"
@@ -749,17 +747,21 @@ second (0–59, optional)
 					{m.buttons_add()}
 				</button>
 			</div>
+		</section>
+		<div class="save-bar">
+			{#if device.id && ($pocketbase.authStore.isSuperuser || $permission.delete?.includes(device.id))}
+				<button
+					class="btn btn-ghost text-error me-auto"
+					type="button"
+					onclick={() => deleteModal.showModal()}
+				>
+					{m.buttons_delete()}
+				</button>
+			{/if}
+			<button class="btn btn-primary" type="submit">{m.buttons_save()}</button>
 		</div>
-	</div>
-	<div class="card-actions mt-6 justify-end gap-4">
-		{#if $pocketbase.authStore.isSuperuser || $permission.delete?.includes(device.id)}
-			<button class="btn btn-error" type="button" onclick={() => deleteModal.showModal()}>
-				<Fa icon={faTrash} />{m.buttons_delete()}
-			</button>
-		{/if}
-		<button class="btn btn-success" type="submit"><Fa icon={faSave} />{m.buttons_save()}</button>
-	</div>
-</form>
+	</form>
+</div>
 <dialog class="modal" bind:this={deleteModal}>
 	<div class="modal-box">
 		<h3 class="text-lg font-bold">{m.users_confirm_delete_title()}</h3>

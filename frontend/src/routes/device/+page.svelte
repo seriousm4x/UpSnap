@@ -28,7 +28,7 @@
 	onMount(async () => {
 		try {
 			const id = page.url.searchParams.get('id');
-			if (!id) throw new Error('No device ID provided');
+			if (!id) throw new Error(m.device_missing_id());
 
 			const resp = await $pocketbase.collection('devices').getOne(id, { expand: 'ports,groups' });
 			const dev = resp as Device;
@@ -52,7 +52,10 @@
 		{error}
 	</div>
 {:else if device}
-	<h1 class="mb-8 text-3xl font-bold sm:break-all">{device.name}</h1>
+	<header class="page-head">
+		<h1 class="page-title">{device.name}</h1>
+		<span class="font-mono text-sm wrap-anywhere opacity-70">{device.ip}</span>
+	</header>
 	<DeviceForm bind:device />
 {:else}
 	<PageLoading />

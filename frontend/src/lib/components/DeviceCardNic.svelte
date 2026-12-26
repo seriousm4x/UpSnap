@@ -1,249 +1,188 @@
 <script lang="ts">
+	import { now, power, webLink } from '$lib/helpers/devices';
 	import { m } from '$lib/paraglide/messages';
-	import { backendUrl, permission, pocketbase } from '$lib/stores/pocketbase';
-	import type { Device } from '$lib/types/device';
-	import { faPowerOff } from '@fortawesome/free-solid-svg-icons';
+	import { permission, pocketbase } from '$lib/stores/pocketbase';
+	import type { Device, Port } from '$lib/types/device';
+	import { faRocket } from '@fortawesome/free-solid-svg-icons';
 	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
+	import type { Snippet } from 'svelte';
 
-	let { device = $bindable() }: { device: Device } = $props();
-	let hoverText = $state('');
-	let disabled = $state(false);
-	let timeout = $state(120);
-	let interval: number;
-	let modalWake: HTMLDialogElement;
-	let modalShutdown: HTMLDialogElement;
-	let seconds = $derived(timeout % 60);
-	let minutes = $derived(Math.floor(timeout / 60));
-
-	$effect(() => {
-		if (device.status === 'pending' && !interval) {
-			countdown(Date.parse(device.updated), 'wake');
-		}
+	let {
+		device,
+		compact,
+		onlaunch,
+		statusDetail,
+		selecting
+	}: {
+		device: Device;
+		compact: boolean;
+		onlaunch: (port: Port) => void;
+		statusDetail: Snippet;
+		selecting: boolean;
+	} = $props();
+	let dialog: HTMLDialogElement;
+	let requested = $state<'wake' | 'shutdown'>('wake');
+	let started = $state(0);
+	const online = $derived(device.status === 'online');
+	const pending = $derived(!!started || device.status === 'pending');
+	const canPower = $derived(
+		$pocketbase.authStore.isSuperuser || $permission.power?.includes(device.id)
+	);
+	const disabled = $derived(
+		selecting || pending || !device.status || !canPower || (online && !device.shutdown_cmd)
+	);
+	const label = $derived.by(() => {
+		if (pending || !device.status) return m.device_card_nic_tooltip_pending();
+		if (!canPower)
+			return online
+				? m.device_card_nic_tooltip_shutdown_no_permission()
+				: m.device_card_nic_tooltip_power_no_permission();
+		if (online && !device.shutdown_cmd) return m.device_card_nic_tooltip_shutdown_no_cmd();
+		return online ? m.device_card_nic_tooltip_shutdown() : m.device_card_nic_tooltip_power();
 	});
-	$effect(() => {
-		if (device.status === 'pending' || device.status === '') {
-			disabled = true;
-			hoverText = m.device_card_nic_tooltip_pending();
-		} else if (device.status === 'online') {
-			if (device.shutdown_cmd === '') {
-				disabled = true;
-				hoverText = m.device_card_nic_tooltip_shutdown_no_cmd();
-			} else if (!$pocketbase.authStore.isSuperuser && !$permission.power?.includes(device.id)) {
-				disabled = true;
-				hoverText = m.device_card_nic_tooltip_shutdown_no_permission();
-			} else {
-				disabled = false;
-				hoverText = m.device_card_nic_tooltip_shutdown();
-			}
-		} else if (device.status === 'offline') {
-			if (!$pocketbase.authStore.isSuperuser && !$permission.power?.includes(device.id)) {
-				disabled = true;
-				hoverText = m.device_card_nic_tooltip_power_no_permission();
-			} else {
-				disabled = false;
-				hoverText = m.device_card_nic_tooltip_power();
-			}
-		}
+	const remaining = $derived.by(() => {
+		if (!pending) return 0;
+		const duration =
+			started && requested === 'shutdown' ? device.shutdown_timeout : device.wake_timeout;
+		return Math.max(
+			0,
+			Math.ceil(((started || Date.parse(device.updated)) - $now) / 1000) + (duration || 120)
+		);
 	});
+	const ports = $derived([...(device.expand?.ports ?? [])].sort((a, b) => a.number - b.number));
 
-	function wake() {
-		countdown(Date.now(), 'wake');
-		device.status = 'pending';
-
-		fetch(`${backendUrl}api/upsnap/wake/${device.id}`, {
-			headers: {
-				Authorization: $pocketbase.authStore.token
-			}
-		})
-			.then((resp) => resp.json())
-			.then(async (data) => {
-				if (data.status !== 200) {
-					device.status = 'offline';
-					return;
-				}
-				device = data as Device;
-				if (device.status === 'online' && device.link && device.link_open !== '') {
-					if (device.link_open === 'new_tab') {
-						window.open(device.link, '_blank');
-					} else {
-						window.open(device.link, '_self');
-					}
-				}
-			})
-			.catch((err) => {
-				toast.error(err.message);
-			});
+	function ask() {
+		requested = online ? 'shutdown' : 'wake';
+		if (online ? device.shutdown_confirm : device.wake_confirm) dialog.showModal();
+		else execute();
 	}
 
-	function shutdown() {
-		countdown(Date.now(), 'shutdown');
-		device.status = 'pending';
-
-		fetch(`${backendUrl}api/upsnap/shutdown/${device.id}`, {
-			headers: {
-				Authorization: $pocketbase.authStore.token
-			}
-		})
-			.then((resp) => resp.json())
-			.then(async (data) => {
-				if (data.status !== 200) {
-					device.status = 'online';
-					return;
-				}
-				device = data as Device;
-			})
-			.catch((err) => {
-				toast.error(err.message);
-			});
-	}
-
-	function countdown(updated: number, action: 'wake' | 'shutdown') {
-		timeout = action === 'wake' ? device.wake_timeout : device.shutdown_timeout;
-		if (timeout <= 0) {
-			timeout = 120;
-		}
-
-		const end = updated + timeout * 1000;
-
-		if (interval) {
-			clearInterval(interval);
-			interval = 0;
-		}
-
-		interval = window.setInterval(() => {
-			timeout = Math.round((end - Date.now()) / 1000);
-
-			if (timeout <= 0 || device.status !== 'pending') {
-				clearInterval(interval);
-
-				interval = 0;
-			}
-		}, 1000);
-	}
-
-	function handleClick() {
-		if (device.status === 'offline') {
-			if (device.wake_confirm) {
-				askConfirmation('wake');
-			} else {
-				wake();
-			}
-		} else if (device.status === 'online') {
-			if (device.shutdown_confirm) {
-				askConfirmation('shutdown');
-			} else {
-				shutdown();
-			}
-		}
-	}
-
-	function askConfirmation(action: string) {
-		if (action === 'wake') {
-			modalWake.showModal();
-		} else {
-			modalShutdown.showModal();
+	async function execute() {
+		if (disabled || online !== (requested === 'shutdown')) return;
+		started = Date.now();
+		const href = requested === 'wake' && device.link_open ? webLink(device.link) : undefined;
+		const tab =
+			href && device.link_open === 'new_tab' ? window.open('about:blank', '_blank') : null;
+		if (tab) tab.opener = null;
+		try {
+			const result = await power(requested, device.id);
+			if (href && result.status === 'online' && webLink(result.link) === href) {
+				if (tab) tab.location.replace(href);
+				else if (result.link_open === 'same_tab') window.location.assign(href);
+			} else tab?.close();
+		} catch (err) {
+			tab?.close();
+			toast.error((err as Error).message);
+		} finally {
+			started = 0;
 		}
 	}
 </script>
 
-<div
-	class={`tooltip ${disabled ? 'cursor-not-allowed' : 'hover:bg-base-300 cursor-pointer'} bg-base-100 rounded-box flex items-start gap-4 p-2`}
-	data-tip={hoverText}
-	onclick={disabled ? null : handleClick}
-	onkeydown={disabled ? null : handleClick}
-	role="none"
->
-	{#if device.status === 'offline'}
-		<button class="btn btn-error btn-circle size-12"><Fa icon={faPowerOff} /></button>
-	{:else if device.status === 'online'}
-		<button
-			class={[
-				'btn btn-success btn-circle size-12',
-				{ 'cursor-not-allowed': device.shutdown_cmd === '' }
-			]}
-		>
-			<Fa icon={faPowerOff} />
-		</button>
-	{:else if device.status === 'pending'}
-		<button class="btn btn-warning">
-			<span class="countdown font-mono tabular-nums">
-				<span style="--value:{minutes};--digits: 2"></span>:
-				<span style="--value:{seconds};--digits: 2"></span>
-			</span>
-		</button>
-	{:else}
-		<div class="btn btn-warning btn-circle size-12">
-			<span class="loading loading-ring loading-sm"></span>
-		</div>
-	{/if}
-	<div class="grow">
-		<div class="text-lg leading-4 font-bold">{device.ip}</div>
-		<div>{device.mac}</div>
-		<div class="flex flex-wrap gap-x-4">
-			{#if device?.expand?.ports}
-				{#each $state
-					.snapshot(device)
-					.expand?.ports.sort((a, b) => a.number - b.number) as port (port.id)}
-					<span class="flex items-center gap-1 break-all">
-						{#if port.status}
-							<div class="inline-grid *:[grid-area:1/1]">
-								<div class="status status-success h-3 w-3 animate-ping"></div>
-								<div class="status status-success h-3 w-3"></div>
-							</div>
-						{:else}
-							<div class="inline-grid *:[grid-area:1/1]">
-								<div class="status status-error h-3 w-3 animate-ping"></div>
-								<div class="status status-error h-3 w-3"></div>
-							</div>
-						{/if}
-						{#if port.link}
-							<!-- eslint-disable svelte/no-navigation-without-resolve -->
-							<a
-								href={port.link}
-								target="_blank"
-								class="underline"
-								onclick={(e) => e.stopPropagation()}
-							>
-								{port.name} ({port.number})
-							</a>
-							<!-- eslint-enable svelte/no-navigation-without-resolve -->
-						{:else}
-							{port.name} ({port.number})
-						{/if}
-					</span>
-				{/each}
-			{/if}
-		</div>
-	</div>
+<div class="machine-network flex min-w-0 flex-col font-mono text-xs wrap-anywhere md:text-sm">
+	<span dir="ltr">{device.ip}</span>
+	{#if !compact}<span dir="ltr" class="text-[11px] uppercase opacity-60 md:text-xs">
+			{device.mac}
+		</span>{/if}
 </div>
-
-<dialog class="modal" bind:this={modalWake}>
-	<div class="modal-box">
-		<h3 class="text-lg font-bold">
-			{m.device_modal_confirm_wake_title({ device: device.name })}
-		</h3>
-		<p class="py-4">{m.device_modal_confirm_wake_desc({ device: device.name })}</p>
-		<div class="modal-action">
-			<form method="dialog">
-				<button class="btn">{m.buttons_cancel()}</button>
-				<button class="btn btn-success" onclick={wake}>{m.buttons_confirm()}</button>
-			</form>
-		</div>
+<div class="machine-status">
+	<div
+		class={[
+			'badge machine-state',
+			pending || !device.status ? 'badge-warning' : online ? 'badge-success' : 'badge-error'
+		]}
+	>
+		<span class={{ invisible: !online || pending }}>{m.dashboard_online()}</span>
+		<span class={{ invisible: device.status !== 'offline' || pending }}>
+			{m.dashboard_offline()}
+		</span>
+		<span class={{ invisible: !!device.status && !pending }}>
+			{m.device_card_nic_tooltip_pending()}
+		</span>
 	</div>
-</dialog>
-
-<dialog class="modal" bind:this={modalShutdown}>
+	{@render statusDetail()}
+</div>
+<div class="machine-power tooltip tooltip-end" data-tip={label}>
+	<button
+		class={[
+			'btn w-full px-1 text-xs',
+			pending || !device.status
+				? 'btn-warning btn-soft'
+				: online
+					? 'btn-outline hover:btn-error'
+					: 'btn-primary btn-outline'
+		]}
+		aria-label="{label} · {device.name}"
+		{disabled}
+		onclick={ask}
+	>
+		{#if pending || !device.status}
+			<span class="loading loading-spinner loading-xs"></span>
+			{#if pending}
+				<span class="font-mono tabular-nums">
+					{String(Math.floor(remaining / 60)).padStart(2, '0')}:{String(remaining % 60).padStart(
+						2,
+						'0'
+					)}
+				</span>
+			{/if}
+		{:else}
+			<span class="truncate">
+				{online ? m.device_card_nic_tooltip_shutdown() : m.device_wake()}
+			</span>
+		{/if}
+	</button>
+</div>
+{#if !compact && ports.length}
+	<div class="rack-extra flex flex-wrap items-center gap-x-4 gap-y-1">
+		{#each ports as port (port.id)}
+			<span class="inline-flex min-w-0 items-center gap-1.5 font-mono">
+				<span
+					class={['status status-sm', port.status ? 'status-success' : 'status-error']}
+					role="img"
+					aria-label={port.status ? m.dashboard_online() : m.dashboard_offline()}
+				></span>
+				{#if port.link}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+					<a class="link wrap-anywhere" href={port.link} target="_blank" rel="noopener">
+						{port.name} ({port.number})
+					</a>
+					{#if canPower && webLink(port.link)}
+						<button
+							class="btn btn-xs btn-circle btn-ghost"
+							disabled={selecting || pending || !device.status || (online && port.status)}
+							onclick={() => onlaunch(port)}
+							title={m.device_launch({ name: port.name })}
+							aria-label={m.device_launch({ name: port.name })}
+						>
+							<Fa icon={faRocket} />
+						</button>
+					{/if}
+				{:else}
+					<span class="wrap-anywhere">{port.name} ({port.number})</span>
+				{/if}
+			</span>
+		{/each}
+	</div>
+{/if}
+<dialog class="modal" bind:this={dialog}>
 	<div class="modal-box">
 		<h3 class="text-lg font-bold">
-			{m.device_modal_confirm_shutdown_title({ device: device.name })}
+			{requested === 'wake'
+				? m.device_modal_confirm_wake_title({ device: device.name })
+				: m.device_modal_confirm_shutdown_title({ device: device.name })}
 		</h3>
-		<p class="py-4">{m.device_modal_confirm_shutdown_desc({ device: device.name })}</p>
-		<div class="modal-action">
-			<form method="dialog">
-				<button class="btn">{m.buttons_cancel()}</button>
-				<button class="btn btn-success" onclick={shutdown}>{m.buttons_confirm()}</button>
-			</form>
-		</div>
+		<p class="py-4">
+			{requested === 'wake'
+				? m.device_modal_confirm_wake_desc({ device: device.name })
+				: m.device_modal_confirm_shutdown_desc({ device: device.name })}
+		</p>
+		<form method="dialog" class="modal-action">
+			<button class="btn">{m.buttons_cancel()}</button>
+			<button class={['btn', requested === 'wake' ? 'btn-success' : 'btn-error']} onclick={execute}>
+				{m.buttons_confirm()}
+			</button>
+		</form>
 	</div>
 </dialog>

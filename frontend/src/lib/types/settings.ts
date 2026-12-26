@@ -5,6 +5,9 @@ export type SettingsPublic = RecordModel & {
 	favicon: string;
 	setup_completed: boolean;
 	website_title: string;
+	uptime_enabled: boolean;
+	uptime_range: number;
+	uptime_interval: number;
 };
 
 export type SettingsPrivate = RecordModel & {

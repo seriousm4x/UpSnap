@@ -20,6 +20,7 @@ import (
 	"github.com/seriousm4x/upsnap/logging"
 	_ "github.com/seriousm4x/upsnap/migrations"
 	"github.com/seriousm4x/upsnap/networking"
+	"github.com/seriousm4x/upsnap/uptime"
 	"github.com/spf13/cobra"
 )
 
@@ -76,6 +77,26 @@ func StartPocketBase(distDirFS fs.FS) error {
 	})
 
 	// event hooks
+	var history uptime.Recorder
+	app.OnRecordValidate("settings_public").BindFunc(func(e *core.RecordEvent) error {
+		if !uptime.Settings(e.Record).Valid() {
+			return apis.NewBadRequestError("Uptime range must contain 2 to 168 whole recording intervals.", nil)
+		}
+		return e.Next()
+	})
+	app.OnRecordAfterUpdateSuccess("settings_public").BindFunc(func(e *core.RecordEvent) error {
+		history.Configure(uptime.Settings(e.Record))
+		return e.Next()
+	})
+	app.OnRecordsListRequest("devices").BindFunc(func(e *core.RecordsListRequestEvent) error {
+		if e.Request.URL.Query().Get("uptime") == "1" {
+			if err := history.Attach(e.App, e.Records, time.Now()); err != nil {
+				logging.Logger(e.App).Error("Failed to load uptime history", "error", err)
+			}
+		}
+		return e.Next()
+	})
+
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.BindFunc(SkipSuccessfulHealthCheckLog)
 		se.Router.GET("/{path...}", apis.Static(distDirFS, true))
@@ -97,7 +118,12 @@ func StartPocketBase(distDirFS fs.FS) error {
 			return err
 		}
 
-		cronjobs.SetPingJobs(app)
+		settings, err := app.FindFirstRecordByFilter("settings_public", "")
+		if err != nil {
+			return err
+		}
+		history.Configure(uptime.Settings(settings))
+		cronjobs.SetPingJobs(app, &history)
 		cronjobs.StartPing()
 		cronjobs.SetWakeShutdownJobs(app)
 		cronjobs.StartWakeShutdown()
@@ -107,7 +133,7 @@ func StartPocketBase(distDirFS fs.FS) error {
 		// using this outside App.OnBeforeServe() would not work
 		app.OnModelAfterUpdateSuccess("settings_private", "devices").BindFunc(func(e *core.ModelEvent) error {
 			if e.Model.TableName() == "settings_private" {
-				cronjobs.SetPingJobs(app)
+				cronjobs.SetPingJobs(app, &history)
 			} else if e.Model.TableName() == "devices" {
 				// only restart wake/shutdown cronjobs if new model's cron changed
 				record := e.Model.(*core.Record)
@@ -314,6 +340,10 @@ func importSettings(app core.App) error {
 	settingsPublic := core.NewRecord(settingsPublicCollection)
 	if len(settingsPublicRecords) > 0 {
 		settingsPublic = settingsPublicRecords[0]
+	} else {
+		settingsPublic.Set("uptime_enabled", true)
+		settingsPublic.Set("uptime_range", 3600)
+		settingsPublic.Set("uptime_interval", 60)
 	}
 
 	// set ping interval settings. priority:

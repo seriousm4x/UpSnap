@@ -37,7 +37,20 @@
 	}
 
 	$effect(() => {
+		document.documentElement.lang = $localeStore;
 		setHTMLdir($localeStore);
+	});
+
+	$effect(() => {
+		if (!authIsValid || !$settingsPub?.id) return;
+		const subscription = $pocketbase
+			.collection<SettingsPublic>('settings_public')
+			.subscribe($settingsPub.id, (event) => {
+				if (event.action === 'update') settingsPub.set(event.record);
+			});
+		return () => {
+			subscription.then((stop) => stop()).catch(() => {});
+		};
 	});
 
 	onMount(() => {
@@ -133,13 +146,15 @@
 </svelte:head>
 
 {#if ready && authIsValid && !page.url.pathname.startsWith(resolve('/welcome'))}
-	<Navbar />
+	<header class="workspace bg-base-200 border-base-content/10 border-b">
+		<Navbar />
+	</header>
 {/if}
 
 <Toaster position="bottom-center" {toastOptions} />
 
 <Transition url={page.url}>
-	<div class="container mx-auto mb-4 p-2">
+	<div class="workspace mx-auto mb-4 max-w-[1440px] px-2 py-2 md:px-6 md:py-6 xl:px-10">
 		{#if ready}
 			{@render children()}
 		{:else if startupError !== undefined}

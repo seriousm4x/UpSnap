@@ -8,9 +8,7 @@
 	import type { Device } from '$lib/types/device';
 	import type { Permission } from '$lib/types/permission';
 	import type { User } from '$lib/types/user';
-	import { faPlus, faRetweet, faSave, faTrash } from '@fortawesome/free-solid-svg-icons';
 	import { onMount } from 'svelte';
-	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
 
 	let getUsersPromise = $state(getUsers());
@@ -184,7 +182,19 @@
 {#await Promise.all([getUsersPromise, getPermissionsPromise, getDevicesPromise])}
 	<PageLoading />
 {:then}
-	<h1 class="mb-8 text-3xl font-bold">{m.users_page_title()}</h1>
+	<header class="page-head">
+		<h1 class="page-title">
+			{m.users_page_title()} <span class="font-mono text-base opacity-60">[{users.length}]</span>
+		</h1>
+		{#if users.length}
+			<button
+				class="btn btn-primary btn-sm"
+				onclick={() => document.getElementById('username')?.focus()}
+			>
+				{m.users_create_new_user()}
+			</button>
+		{/if}
+	</header>
 	{#each users as user, index (user.id)}
 		<form
 			onsubmit={(e) => {
@@ -192,16 +202,19 @@
 				save(user);
 			}}
 		>
-			<div class="card bg-base-200 mt-6 w-full shadow-sm">
-				<div class="card-body gap-4">
-					<h2 class="card-title">
-						<label tabindex="-1" class="avatar" for="avatar{index}">
-							<div class="w-10 rounded-full" id="avatar{index}">
-								<img src={asset(`/avatars/avatar${user.avatar}.svg`)} alt="Avatar {user.avatar}" />
-							</div>
-						</label>
-						{user.username}
-					</h2>
+			<section class="form-section split">
+				<h2 class="flex items-center gap-3 wrap-anywhere">
+					<label tabindex="-1" class="avatar" for="avatar{index}">
+						<div class="w-10 rounded-full" id="avatar{index}">
+							<img
+								src={asset(`/avatars/avatar${user.avatar}.svg`)}
+								alt="{m.account_avatar_title()} {user.avatar}"
+							/>
+						</div>
+					</label>
+					{user.username}
+				</h2>
+				<div class="fields">
 					{#each permissions.filter((perm) => perm.user === user.id) as permission (permission.id)}
 						<div class="w-fit">
 							<label class="label cursor-pointer gap-2 text-wrap">
@@ -211,8 +224,8 @@
 						</div>
 					{/each}
 					<div class="collapse-arrow bg-base-200 collapse">
-						<input type="checkbox" />
-						<div class="collapse-title text-xl font-medium">{m.users_device_permissions()}</div>
+						<input type="checkbox" aria-label={m.users_device_permissions()} />
+						<div class="collapse-title text-sm font-medium">{m.users_device_permissions()}</div>
 						<div class="collapse-content">
 							{#if devices.length === 0}
 								<p>
@@ -220,7 +233,9 @@
 									<a href={resolve('/device/new')} class="link">{m.users_create_new_device()}</a>
 								</p>
 							{:else}
-								<div class="grid grid-cols-4 justify-items-center gap-4 md:grid-cols-5">
+								<div
+									class="grid grid-cols-4 justify-items-center gap-2 text-xs md:grid-cols-[2fr_repeat(4,1fr)]"
+								>
 									<div class="font-bold md:col-start-2">{m.users_read()}</div>
 									<div class="font-bold">{m.users_update()}</div>
 									<div class="font-bold">{m.users_delete()}</div>
@@ -232,101 +247,69 @@
 												class="col-span-full flex flex-row flex-wrap gap-2 place-self-start break-all md:col-span-1"
 											>
 												<span class="font-bold">{device.name}</span>
-												<span class="badge hidden md:block">{device.ip}</span>
+												<span class="hidden font-mono opacity-70 md:block">{device.ip}</span>
 											</div>
 											<input
 												type="checkbox"
 												class="checkbox md:col-start-2"
 												bind:group={permission.read}
+												aria-label="{device.name}: {m.users_read()}"
 												value={device.id}
 											/>
 											<input
 												type="checkbox"
 												class="checkbox"
 												bind:group={permission.update}
+												aria-label="{device.name}: {m.users_update()}"
 												value={device.id}
 											/>
 											<input
 												type="checkbox"
 												class="checkbox"
 												bind:group={permission.delete}
+												aria-label="{device.name}: {m.users_delete()}"
 												value={device.id}
 											/>
 											<input
 												type="checkbox"
 												class="checkbox"
 												bind:group={permission.power}
+												aria-label="{device.name}: {m.users_power()}"
 												value={device.id}
 											/>
 										{/each}
 									{/each}
-									<button
-										class="btn btn-sm md:col-start-2"
-										type="button"
-										onclick={() => {
-											toggleAllPermissions(user, 'read');
-										}}
-									>
-										<span class="hidden md:block">{m.users_toggle()}</span><Fa
-											icon={faRetweet}
-											size="1.5x"
-										/>
-									</button>
-									<button
-										class=" btn btn-sm"
-										type="button"
-										onclick={() => {
-											toggleAllPermissions(user, 'update');
-										}}
-									>
-										<span class="hidden md:block">{m.users_toggle()}</span><Fa
-											icon={faRetweet}
-											size="1.5x"
-										/>
-									</button>
-									<button
-										class=" btn btn-sm"
-										type="button"
-										onclick={() => {
-											toggleAllPermissions(user, 'delete');
-										}}
-									>
-										<span class="hidden md:block">{m.users_toggle()}</span><Fa
-											icon={faRetweet}
-											size="1.5x"
-										/>
-									</button>
-									<button
-										class=" btn btn-sm"
-										type="button"
-										onclick={() => {
-											toggleAllPermissions(user, 'power');
-										}}
-									>
-										<span class="hidden md:block">{m.users_toggle()}</span><Fa
-											icon={faRetweet}
-											size="1.5x"
-										/>
-									</button>
+									{#each Object.entries( { read: m.users_read(), update: m.users_update(), delete: m.users_delete(), power: m.users_power() } ) as [key, label] (key)}
+										<button
+											class={[
+												'btn btn-sm btn-ghost h-auto min-h-8 max-w-full px-1 wrap-anywhere',
+												key === 'read' && 'md:col-start-2'
+											]}
+											type="button"
+											aria-label="{m.users_toggle()}: {label}"
+											onclick={() => toggleAllPermissions(user, key)}
+										>
+											{m.users_toggle()}
+										</button>
+									{/each}
 								</div>
-								<div class="mt-4 flex flex-row flex-wrap justify-end gap-4"></div>
 							{/if}
 						</div>
 					</div>
-					<div class="join justify-end">
+					<div class="flex justify-between gap-3">
 						<button
-							class="btn btn-error join-item"
+							class="btn btn-ghost text-error"
 							type="button"
 							onclick={() => deleteModal[index].showModal()}
 						>
-							<Fa icon={faTrash} />{m.buttons_delete()}
+							{m.buttons_delete()}
 						</button>
-						<button class="btn btn-success join-item" type="submit">
-							<Fa icon={faSave} />{m.buttons_save()}
+						<button class="btn btn-primary" type="submit">
+							{m.buttons_save()}
 						</button>
 					</div>
 				</div>
-			</div>
+			</section>
 		</form>
 		<dialog class="modal" bind:this={deleteModal[index]}>
 			<div class="modal-box">
@@ -343,76 +326,74 @@
 			</div>
 		</dialog>
 	{/each}
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m.users_create_new_user()}</h2>
-			<form
-				onsubmit={(e) => {
-					e.preventDefault();
-					createUser();
-				}}
-			>
-				<div class="flex flex-row flex-wrap gap-4">
-					<div class="w-full max-w-xs">
-						<label class="label" for="username">
-							<div>
-								<span>{m.users_username()}</span>
-								<span class="text-error">*</span>
-							</div>
-						</label>
-						<input
-							id="username"
-							type="text"
-							placeholder={m.users_username()}
-							class="input w-full max-w-xs"
-							required
-							bind:value={newUser.username}
-						/>
-					</div>
-					<div class="w-full max-w-xs">
-						<label class="label" for="password">
-							<div>
-								<span>{m.users_password()}</span>
-								<span class="text-error">*</span>
-							</div>
-						</label>
-						<input
-							id="password"
-							type="password"
-							placeholder={m.users_password()}
-							class="input w-full max-w-xs"
-							minlength="5"
-							maxlength="72"
-							required
-							bind:value={newUser.password}
-						/>
-					</div>
-					<div class="w-full max-w-xs">
-						<label class="label" for="passwordConfirm">
-							<div>
-								<span>{m.users_password_confirm()}</span>
-								<span class="text-error">*</span>
-							</div>
-						</label>
-						<input
-							id="passwordConfirm"
-							type="password"
-							placeholder={m.users_password_confirm()}
-							class="input w-full max-w-xs"
-							minlength="5"
-							maxlength="72"
-							required
-							bind:value={newUser.passwordConfirm}
-						/>
-					</div>
+	<section class="form-section split">
+		<h2>{m.users_create_new_user()}</h2>
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				createUser();
+			}}
+		>
+			<div class="grid max-w-md gap-4">
+				<div class="w-full max-w-xs">
+					<label class="label" for="username">
+						<div>
+							<span>{m.users_username()}</span>
+							<span class="text-error">*</span>
+						</div>
+					</label>
+					<input
+						id="username"
+						type="text"
+						placeholder={m.users_username()}
+						class="input w-full max-w-xs"
+						required
+						bind:value={newUser.username}
+					/>
 				</div>
-				<span class="badge text-error mt-4 self-center">* {m.users_required_field()}</span>
-				<div class="card-actions justify-end">
-					<button type="submit" class="btn btn-success mt-2">
-						<Fa icon={faPlus} />{m.buttons_add()}
-					</button>
+				<div class="w-full max-w-xs">
+					<label class="label" for="password">
+						<div>
+							<span>{m.users_password()}</span>
+							<span class="text-error">*</span>
+						</div>
+					</label>
+					<input
+						id="password"
+						type="password"
+						placeholder={m.users_password()}
+						class="input w-full max-w-xs"
+						minlength="5"
+						maxlength="72"
+						required
+						bind:value={newUser.password}
+					/>
 				</div>
-			</form>
-		</div>
-	</div>
+				<div class="w-full max-w-xs">
+					<label class="label" for="passwordConfirm">
+						<div>
+							<span>{m.users_password_confirm()}</span>
+							<span class="text-error">*</span>
+						</div>
+					</label>
+					<input
+						id="passwordConfirm"
+						type="password"
+						placeholder={m.users_password_confirm()}
+						class="input w-full max-w-xs"
+						minlength="5"
+						maxlength="72"
+						required
+						bind:value={newUser.passwordConfirm}
+					/>
+				</div>
+			</div>
+			<p class="my-3 text-xs opacity-70">* {m.users_required_field()}</p>
+			<div>
+				<button type="submit" class="btn btn-primary">
+					{m.buttons_add()}
+				</button>
+			</div>
+		</form>
+	</section>
 {/await}

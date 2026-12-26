@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import Brand from '$lib/components/Brand.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { pocketbase } from '$lib/stores/pocketbase';
 	import { settingsPub } from '$lib/stores/settings';
@@ -19,24 +20,20 @@
 	}
 </script>
 
-<div class="mt-10 flex items-center justify-center">
-	<div class="my-4 flex w-screen max-w-lg flex-col gap-16">
-		<div class="card bg-base-200 shadow-sm">
-			{#if !$settingsPub?.setup_completed}
-				<figure class="mx-auto w-44 pt-6"><img src={asset('/gopher.svg')} alt="Gopher" /></figure>
-				<div class="card-body">
-					<h2 class="card-title">{m.welcome_title()}</h2>
-					<p>{m.welcome_desc()}</p>
-					{#if notReady}
-						<p class="text-error text-sm">{m.welcome_not_ready()}</p>
-					{/if}
-					<div class="card-actions justify-end">
-						<button class="btn btn-success" onclick={checkAndContinue}>
-							{m.welcome_btn_done()}
-						</button>
-					</div>
-				</div>
+<main class="entry">
+	{#if !$settingsPub?.setup_completed}
+		<header class="page-head"><Brand /></header>
+		<div class="fields pt-6 text-sm">
+			<h1 class="page-title">{m.welcome_title()}</h1>
+			<p>{m.welcome_desc()}</p>
+			{#if notReady}
+				<p class="text-error text-sm">{m.welcome_not_ready()}</p>
 			{/if}
+			<div class="mt-3 flex justify-end">
+				<button class="btn btn-primary" onclick={checkAndContinue}>
+					{m.welcome_btn_done()}
+				</button>
+			</div>
 		</div>
-	</div>
-</div>
+	{/if}
+</main>

@@ -1,6 +1,9 @@
 package networking
 
 import (
+	"net"
+	"os"
+	"syscall"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -44,6 +47,22 @@ func TestPingDevice(t *testing.T) {
 				t.Errorf("Got unexpected error: %v", err)
 			}
 		})
+	}
+}
+
+func TestNoRouteOrDownError(t *testing.T) {
+	for _, tc := range []struct {
+		err  syscall.Errno
+		want bool
+	}{
+		{syscall.EHOSTDOWN, true},
+		{syscall.EHOSTUNREACH, true},
+		{syscall.EACCES, false},
+	} {
+		err := &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", tc.err)}
+		if got := isNoRouteOrDownError(err); got != tc.want {
+			t.Errorf("%v: got %t, want %t", err, got, tc.want)
+		}
 	}
 }
 

@@ -15,6 +15,19 @@ type Device struct {
 	ExpectFailPassword bool
 }
 
+func TestWakeTargets(t *testing.T) {
+	const primary = "02:00:00:00:00:ab"
+	targets, err := wakeTargets(primary, "02-00-00-00-00-AB,02:00:00:00:00:cd")
+	if err != nil || len(targets) != 2 || targets[0].String() != primary || targets[1].String() != "02:00:00:00:00:cd" {
+		t.Fatalf("unexpected targets: %v, %v", targets, err)
+	}
+	for _, invalid := range []string{"bad", primary + ",", primary + ":00:01"} {
+		if _, err := wakeTargets(primary, invalid); err == nil {
+			t.Errorf("accepted invalid address %q", invalid)
+		}
+	}
+}
+
 func TestSendMagicPacket(t *testing.T) {
 	testCases := []struct {
 		name      string

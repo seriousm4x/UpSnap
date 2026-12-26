@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -7,12 +8,10 @@
 	import {
 		faArrowDown,
 		faArrowUp,
-		faArrowsRotate,
 		faChevronDown,
 		faChevronLeft,
 		faChevronRight,
-		faChevronUp,
-		faFilter
+		faChevronUp
 	} from '@fortawesome/free-solid-svg-icons';
 	import type { LogModel } from 'pocketbase';
 	import { onMount } from 'svelte';
@@ -177,13 +176,13 @@
 	});
 </script>
 
-<main class="container mx-auto flex flex-col gap-4 p-4">
-	<header class="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-		<div>
-			<h1 class="text-2xl font-bold">{m.logs_page_title()}</h1>
+<main class="flex flex-col gap-4">
+	<header class="page-head">
+		<div class="flex flex-wrap items-baseline gap-x-4">
+			<h1 class="page-title">{m.logs_page_title()}</h1>
 			{#if lastUpdated}
-				<p class="text-base-content/60 text-sm">
-					{m.logs_refreshed_at({ time: lastUpdated.toLocaleTimeString() })}
+				<p class="text-base-content/65 font-mono text-xs">
+					{m.logs_refreshed_at({ time: lastUpdated.toLocaleTimeString(getLocale()) })}
 				</p>
 			{/if}
 		</div>
@@ -194,7 +193,7 @@
 				onclick={() => loadLogs(false, true)}
 				disabled={refreshing}
 			>
-				<Fa icon={faArrowsRotate} class={refreshing ? 'animate-spin' : ''} />
+				{#if refreshing}<span class="loading loading-spinner loading-xs"></span>{/if}
 				{m.logs_refresh()}
 			</button>
 			<select
@@ -217,7 +216,6 @@
 			aria-expanded={mobileFiltersOpen}
 			onclick={() => (mobileFiltersOpen = !mobileFiltersOpen)}
 		>
-			<Fa icon={faFilter} />
 			<span class="text-base-content/60 flex-1 truncate text-left font-normal">
 				{m.logs_filters()}
 			</span>
@@ -225,8 +223,8 @@
 		</button>
 
 		{#if mobileFiltersOpen}
-			<div class="card card-border bg-base-100 mt-2">
-				<div class="card-body grid grid-cols-2 gap-3 p-3">
+			<div class="mt-3">
+				<div class="grid grid-cols-2 gap-3 text-sm">
 					<fieldset class="fieldset gap-1">
 						<legend class="fieldset-legend">{m.logs_column_level()}</legend>
 						<select
@@ -275,8 +273,8 @@
 		/>
 	</section>
 
-	<section class="card card-border bg-base-100 hidden xl:block">
-		<div class="flex items-end gap-3 p-4">
+	<section class="hidden xl:block">
+		<div class="flex items-end gap-3">
 			<fieldset class="fieldset shrink-0">
 				<legend class="fieldset-legend">{m.logs_column_level()}</legend>
 				<select class="select w-auto" bind:value={selectedLevel} onchange={updateQuery}>
@@ -327,7 +325,7 @@
 		</div>
 	{/if}
 
-	<section class="card card-border bg-base-100 overflow-hidden">
+	<section class="log-list border-base-content/15 border-y">
 		{#if loading}
 			<div class="flex min-h-64 items-center justify-center">
 				<span class="loading loading-spinner loading-lg"></span>
@@ -338,7 +336,7 @@
 			</div>
 		{:else}
 			<div class="hidden md:block">
-				<div class="border-base-300 flex border-b text-sm font-bold">
+				<div class="console-label bg-base-200 border-base-300 flex border-b">
 					<div class="w-32 shrink-0 p-3">{m.logs_column_level()}</div>
 					<button
 						class="hover:bg-base-300 flex flex-1 items-center gap-1 p-3 text-left"
@@ -350,7 +348,7 @@
 							/>{/if}
 					</button>
 					<button
-						class="hover:bg-base-300 flex w-40 shrink-0 items-center gap-1 p-3 text-left"
+						class="hover:bg-base-300 flex w-56 shrink-0 items-center gap-1 p-3 text-left"
 						onclick={() => toggleSort('created')}
 					>
 						{m.logs_column_time()}
@@ -368,18 +366,16 @@
 							onclick={() => showDetails(entry)}
 						>
 							<div class="w-32 shrink-0 p-3">
-								<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold">
+								<span class="inline-flex items-center gap-2 font-mono text-xs">
 									<span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}
 								</span>
 							</div>
-							<div class="flex-1 p-3">
-								<p class="text-xs wrap-break-word whitespace-pre-wrap">{entry.message}</p>
+							<div class="min-w-0 flex-1 p-3">
+								<p class="font-mono text-sm wrap-anywhere whitespace-pre-wrap">{entry.message}</p>
 								{#if hasData(entry)}
 									<div class="mt-1 flex flex-wrap gap-1">
 										{#each dataEntries(entry) as [key, value] (key)}
-											<span
-												class="badge bg-base-300 badge-ghost badge-xs h-auto min-h-4 gap-1 py-0.5 font-normal whitespace-normal"
-											>
+											<span class="me-3 font-mono text-xs wrap-anywhere opacity-65">
 												<span class="shrink-0">{key}:</span>
 												<span>{dataValue(value)}</span>
 											</span>
@@ -387,8 +383,8 @@
 									</div>
 								{/if}
 							</div>
-							<time class="w-40 shrink-0 p-3 text-xs whitespace-nowrap">
-								{new Date(entry.created).toLocaleString()}
+							<time class="w-56 shrink-0 p-3 font-mono text-xs opacity-70">
+								{new Date(entry.created).toLocaleString(getLocale())}
 							</time>
 						</button>
 					{/each}
@@ -404,20 +400,18 @@
 							onclick={() => showDetails(entry)}
 						>
 							<div class="flex items-center justify-between gap-3">
-								<span class="badge bg-base-300 badge-sm gap-1.5 border-0 font-semibold">
+								<span class="inline-flex items-center gap-2 font-mono text-xs">
 									<span class={`size-2 rounded-full ${meta.dotClass}`}></span>{meta.label}
 								</span>
 								<time class="text-base-content/60 text-xs">
-									{new Date(entry.created).toLocaleString()}
+									{new Date(entry.created).toLocaleString(getLocale())}
 								</time>
 							</div>
-							<p class="text-xs wrap-break-word whitespace-pre-wrap">{entry.message}</p>
+							<p class="font-mono text-xs wrap-anywhere whitespace-pre-wrap">{entry.message}</p>
 							{#if hasData(entry)}
 								<div class="flex flex-wrap gap-1">
 									{#each dataEntries(entry) as [key, value] (key)}
-										<span
-											class="badge bg-base-300 badge-ghost badge-xs h-auto min-h-4 gap-1 py-0.5 font-normal whitespace-normal"
-										>
+										<span class="me-3 font-mono text-xs wrap-anywhere opacity-65">
 											<span class="shrink-0">{key}:</span>
 											<span>{dataValue(value)}</span>
 										</span>
@@ -475,7 +469,7 @@
 				<dt class="text-base-content/60">{m.logs_column_message()}</dt>
 				<dd class="wrap-break-word whitespace-pre-wrap">{selectedLog.message}</dd>
 				<dt class="text-base-content/60">{m.logs_column_time()}</dt>
-				<dd>{new Date(selectedLog.created).toLocaleString()}</dd>
+				<dd>{new Date(selectedLog.created).toLocaleString(getLocale())}</dd>
 			</dl>
 			<pre class="bg-base-200 rounded-box mt-4 max-h-96 overflow-auto p-4 text-xs">{JSON.stringify(
 					selectedLog,
@@ -489,5 +483,5 @@
 			</form>
 		</div>
 	</div>
-	<form method="dialog" class="modal-backdrop"><button>close</button></form>
+	<form method="dialog" class="modal-backdrop"><button>{m.buttons_close()}</button></form>
 </dialog>

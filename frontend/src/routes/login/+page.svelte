@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import Brand from '$lib/components/Brand.svelte';
 	import { toggleVisibility } from '$lib/helpers/forms';
 	import { m } from '$lib/paraglide/messages';
-	import { backendUrl, pocketbase } from '$lib/stores/pocketbase';
-	import { settingsPub } from '$lib/stores/settings';
-	import { faEye, faLockOpen, faQuestionCircle } from '@fortawesome/free-solid-svg-icons';
+	import { pocketbase } from '$lib/stores/pocketbase';
+	import { faEye, faQuestionCircle } from '@fortawesome/free-solid-svg-icons';
 	import type { AuthProviderInfo } from 'pocketbase';
 	import { onMount } from 'svelte';
 	import Fa from 'svelte-fa';
@@ -57,89 +57,82 @@
 	}
 </script>
 
-<div class="mt-10 flex items-center justify-center">
-	<div class="card bg-base-200 w-full max-w-lg shadow-sm">
-		<div class="card-body">
-			{#if $settingsPub?.website_title}
-				<h1 class="text-center text-xl font-bold">{$settingsPub?.website_title}</h1>
-			{/if}
-			<div class="flex flex-row gap-4">
-				<figure class="w-16">
-					<img
-						src={$settingsPub?.id && $settingsPub?.favicon
-							? `${backendUrl}api/files/settings_public/${$settingsPub?.id}/${$settingsPub?.favicon}`
-							: asset('/gopher.svg')}
-						alt={$settingsPub?.website_title ? $settingsPub?.website_title : 'Gopher'}
-					/>
-				</figure>
-				<h2 class="card-title">{m.login_welcome()}</h2>
-			</div>
-			<form
-				class="w-full"
-				onsubmit={(e) => {
-					e.preventDefault();
-					tryAdminThenUser();
-				}}
+<main class="entry">
+	<header class="page-head">
+		<Brand />
+		<h1 class="console-label">{m.login_welcome()}</h1>
+	</header>
+	<form
+		class="grid w-full gap-2 pt-6 text-sm"
+		onsubmit={(e) => {
+			e.preventDefault();
+			tryAdminThenUser();
+		}}
+	>
+		<label class="label" for="email">
+			<span>{m.login_email_label()}</span>
+		</label>
+		<input
+			id="email"
+			type="text"
+			autocomplete="username"
+			class="input w-full"
+			required
+			bind:value={form.email}
+		/>
+		<label class="label mt-3" for="password">
+			<span>{m.login_password_label()}</span>
+		</label>
+		<div class="relative">
+			<input
+				id="password"
+				type="password"
+				autocomplete="current-password"
+				class="input w-full pe-12"
+				maxlength="72"
+				required
+				bind:value={form.password}
+				bind:this={inputPassword}
+			/>
+			<button
+				type="button"
+				class="btn btn-square btn-ghost absolute inset-e-0 top-0 z-10"
+				aria-label={m.password_visibility()}
+				onclick={() => toggleVisibility(inputPassword)}
 			>
-				<label class="label" for="email">
-					<span>{m.login_email_label()}</span>
-				</label>
-				<input id="email" type="text" class="input w-full" required bind:value={form.email} />
-				<label class="label" for="password">
-					<span>{m.login_password_label()}</span>
-				</label>
-				<label class="relative block">
-					<div
-						class="absolute top-1/2 right-4 -translate-y-1/2 cursor-pointer"
-						role="none"
-						onclick={() => toggleVisibility(inputPassword)}
-						onkeydown={() => toggleVisibility(inputPassword)}
-					>
-						<Fa icon={faEye} />
-					</div>
-					<input
-						id="password"
-						type="password"
-						class="input w-full"
-						maxlength="72"
-						required
-						bind:value={form.password}
-						bind:this={inputPassword}
-					/>
-				</label>
-				<div class="card-actions mt-4">
-					<div class="dropdown">
-						<label tabindex="-1" class="btn" for="other-providers">{m.login_btn_more()}</label>
-						<ul
-							id="other-providers"
-							tabindex="-1"
-							class="menu dropdown-content rounded-box bg-base-200 z-1 w-56 p-2 shadow-sm"
-						>
-							<li class="menu-title flex flex-row items-center gap-2">
-								{m.login_menu_title_auth_providers()}
-								<a href="https://github.com/seriousm4x/UpSnap/wiki/Auth-providers" target="_blank">
-									<Fa icon={faQuestionCircle} />
-								</a>
-							</li>
-							{#await $pocketbase.collection('users').listAuthMethods() then authMethods}
-								{#if authMethods.oauth2.enabled && authMethods.oauth2.providers.length > 0}
-									{#each authMethods.oauth2.providers as provider (provider)}
-										<li>
-											<button type="button" onclick={() => loginWithProvider(provider)}>
-												{provider.displayName}
-											</button>
-										</li>
-									{/each}
-								{/if}
-							{/await}
-						</ul>
-					</div>
-					<button class="btn btn-success ms-auto" type="submit">
-						{m.login_btn_login()}
-						<Fa icon={faLockOpen} />
-					</button>
-				</div>
-			</form>
+				<Fa icon={faEye} />
+			</button>
 		</div>
-	</div>
-</div>
+		<div class="mt-4 flex gap-3">
+			<div class="dropdown">
+				<button type="button" class="btn btn-ghost">{m.login_btn_more()}</button>
+				<ul
+					id="other-providers"
+					tabindex="-1"
+					class="menu dropdown-content rounded-box bg-base-200 z-1 w-56 p-2 shadow-sm"
+				>
+					<li class="menu-title flex flex-row items-center gap-2">
+						{m.login_menu_title_auth_providers()}
+						<a href="https://github.com/seriousm4x/UpSnap/wiki/Auth-providers" target="_blank">
+							<Fa icon={faQuestionCircle} />
+						</a>
+					</li>
+					{#await $pocketbase.collection('users').listAuthMethods() then authMethods}
+						{#if authMethods.oauth2.enabled && authMethods.oauth2.providers.length > 0}
+							{#each authMethods.oauth2.providers as provider (provider)}
+								<li>
+									<button type="button" onclick={() => loginWithProvider(provider)}>
+										{provider.displayName}
+									</button>
+								</li>
+							{/each}
+						{/if}
+					{/await}
+				</ul>
+			</div>
+			<button class="btn btn-primary ms-auto" type="submit">
+				{m.login_btn_login()}
+			</button>
+		</div>
+	</form>
+</main>

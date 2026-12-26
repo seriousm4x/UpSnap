@@ -1,11 +1,17 @@
 package cronjobs
 
 import (
+	"sync"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	"github.com/robfig/cron/v3"
 	"github.com/seriousm4x/upsnap/iptracking"
 	"github.com/seriousm4x/upsnap/logging"
 	"github.com/seriousm4x/upsnap/networking"
+	"github.com/seriousm4x/upsnap/uptime"
 )
 
 var (
@@ -19,7 +25,7 @@ var (
 	)))
 )
 
-func SetPingJobs(app core.App) {
+func SetPingJobs(app core.App, history *uptime.Recorder) {
 	log := logging.Logger(app)
 	// remove existing jobs
 	for _, job := range CronPing.Entries() {
@@ -62,6 +68,8 @@ func SetPingJobs(app core.App) {
 				isUp, err := networking.PingDevice(d)
 				if err != nil {
 					log.Error("Failed to ping device", "device", d.GetString("name"), "error", err)
+				} else if err := history.Record(app, d.Id, time.Now(), isUp); err != nil {
+					log.Error("Failed to record uptime", "device", d.Id, "error", err)
 				}
 				if isUp {
 					if status == "online" {
@@ -138,6 +146,9 @@ func SetWakeShutdownJobs(app core.App) {
 	for _, job := range CronWakeShutdown.Entries() {
 		CronWakeShutdown.Remove(job.ID)
 	}
+	CronWakeShutdown.AddFunc("*/5 * * * * *", func() {
+		runTimers(app, time.Now())
+	})
 
 	devices, err := app.FindAllRecords("devices")
 	if err != nil {
@@ -152,36 +163,7 @@ func SetWakeShutdownJobs(app core.App) {
 
 		if wake_cron_enabled && wake_cron != "" {
 			_, err := CronWakeShutdown.AddFunc(wake_cron, func() {
-				d, err := app.FindRecordById("devices", dev.Id)
-				if err != nil {
-					log.Error("Failed to load device for wake job", "device", dev.GetString("name"), "error", err)
-					return
-				}
-				if d.GetString("status") == "pending" {
-					return
-				}
-				isOnline, err := networking.PingDevice(d)
-				if err != nil {
-					log.Error("Failed to ping device before wake", "device", d.GetString("name"), "error", err)
-					return
-				}
-				if isOnline {
-					return
-				}
-				d.Set("status", "pending")
-				if err := app.Save(d); err != nil {
-					log.Error("Failed to save pending device status", "device", d.GetString("name"), "error", err)
-					return
-				}
-				if err := networking.WakeDevice(app, d, "cron"); err != nil {
-					log.Error("Wake job failed", "device", d.GetString("name"), "error", err)
-					d.Set("status", "offline")
-				} else {
-					d.Set("status", "online")
-				}
-				if err := app.Save(d); err != nil {
-					log.Error("Failed to save device status after wake", "device", d.GetString("name"), "error", err)
-				}
+				runScheduled(app, dev.Id, "wake", "cron")
 			})
 			if err != nil {
 				log.Error("Failed to add wake cron job", "device", dev.GetString("name"), "error", err)
@@ -190,43 +172,102 @@ func SetWakeShutdownJobs(app core.App) {
 
 		if shutdown_cron_enabled && shutdown_cron != "" {
 			_, err := CronWakeShutdown.AddFunc(shutdown_cron, func() {
-				d, err := app.FindRecordById("devices", dev.Id)
-				if err != nil {
-					log.Error("Failed to load device for shutdown job", "device", dev.GetString("name"), "error", err)
-					return
-				}
-				if d.GetString("status") == "pending" {
-					return
-				}
-				isOnline, err := networking.PingDevice(d)
-				if err != nil {
-					log.Error("Failed to ping device before shutdown", "device", d.GetString("name"), "error", err)
-					return
-				}
-				if !isOnline {
-					return
-				}
-				// The status can be stale when lazy ping marks devices offline after
-				// the last client disconnects. The reachability check above is the
-				// authoritative signal for whether a shutdown command may run.
-				d.Set("status", "pending")
-				if err := app.Save(d); err != nil {
-					log.Error("Failed to save pending device status", "device", d.GetString("name"), "error", err)
-				}
-				if err := networking.ShutdownDevice(app, d, "cron"); err != nil {
-					log.Error("Shutdown job failed", "device", d.GetString("name"), "error", err)
-					d.Set("status", "online")
-				} else {
-					d.Set("status", "offline")
-				}
-				if err := app.Save(d); err != nil {
-					log.Error("Failed to save device status after shutdown", "device", d.GetString("name"), "error", err)
-				}
+				runScheduled(app, dev.Id, "shutdown", "cron")
 			})
 			if err != nil {
 				log.Error("Failed to add shutdown cron job", "device", dev.GetString("name"), "error", err)
 			}
 		}
+	}
+}
+
+func takeTimers(app core.App, now time.Time) ([]*core.Record, error) {
+	var due []*core.Record
+	err := app.RunInTransaction(func(tx core.App) error {
+		at, err := types.ParseDateTime(now)
+		if err != nil {
+			return err
+		}
+		due, err = tx.FindRecordsByFilter("power_timers", "due <= {:now}", "due", 0, 0, dbx.Params{"now": at.String()})
+		if err != nil {
+			return err
+		}
+		for _, timer := range due {
+			if err := tx.Delete(timer); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return due, err
+}
+
+func runTimers(app core.App, now time.Time) {
+	due, err := takeTimers(app, now)
+	if err != nil {
+		logging.Logger(app).Error("Failed to collect power timers", "error", err)
+		return
+	}
+	for _, timer := range due {
+		// Never replay a stale shutdown after an extended outage.
+		if now.Sub(timer.GetDateTime("due").Time()) > time.Minute {
+			logging.Logger(app).Warn("Skipped expired timer", "device", timer.GetString("device"))
+			continue
+		}
+		go runScheduled(app, timer.GetString("device"), timer.GetString("action"), "timer")
+	}
+}
+
+var scheduled sync.Map
+
+func runScheduled(app core.App, id, action, trigger string) {
+	if action != "wake" && action != "shutdown" {
+		return
+	}
+	if _, running := scheduled.LoadOrStore(id, true); running {
+		return
+	}
+	defer scheduled.Delete(id)
+	log := logging.Logger(app)
+	d, err := app.FindRecordById("devices", id)
+	if err != nil {
+		log.Error("Failed to load scheduled device", "device", id, "error", err)
+		return
+	}
+	if d.GetString("status") == "pending" || (action == "shutdown" && d.GetString("shutdown_cmd") == "") {
+		return
+	}
+	// Lazy ping can leave the stored status stale while the dashboard is closed.
+	online, err := networking.PingDevice(d)
+	if err != nil {
+		log.Error("Scheduled ping failed", "device", id, "error", err)
+		return
+	}
+	if online == (action == "wake") {
+		return
+	}
+	d.Set("status", "pending")
+	if err := app.Save(d); err != nil {
+		log.Error("Failed to save pending status", "device", id, "error", err)
+		return
+	}
+	if action == "wake" {
+		err = networking.WakeDevice(app, d, trigger)
+	} else {
+		err = networking.ShutdownDevice(app, d, trigger)
+	}
+	if err != nil {
+		log.Error("Scheduled action failed", "action", action, "device", id, "error", err)
+	} else {
+		online = !online
+	}
+	if online {
+		d.Set("status", "online")
+	} else {
+		d.Set("status", "offline")
+	}
+	if err := app.Save(d); err != nil {
+		log.Error("Failed to save scheduled device status", "device", id, "error", err)
 	}
 }
 

@@ -1,13 +1,20 @@
 import type { RecordModel } from 'pocketbase';
 
 export type Device = RecordModel & {
+	icon?: string;
 	name: string;
 	ip: string;
 	mac: string;
+	wake_macs?: string;
 	netmask: string;
 	track_ip: boolean;
 	description: string;
 	status: 'pending' | 'online' | 'offline' | '';
+	uptime?: {
+		start: number;
+		interval: number;
+		samples: (0 | 1 | 2 | 3)[];
+	};
 	ports: string[];
 	link: string;
 	link_open: '' | 'same_tab' | 'new_tab';
@@ -37,6 +44,7 @@ export type Device = RecordModel & {
 };
 
 export type Port = RecordModel & {
+	status: boolean;
 	name: string;
 	number: number;
 	link: string;
@@ -44,4 +52,10 @@ export type Port = RecordModel & {
 
 export type Group = RecordModel & {
 	name: string;
+};
+
+export type PowerTimer = RecordModel & {
+	device: string;
+	action: 'wake' | 'shutdown';
+	due: string;
 };

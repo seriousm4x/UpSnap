@@ -6,9 +6,7 @@
 	import { getLocale, locales, setLocale } from '$lib/paraglide/runtime';
 	import { localeStore } from '$lib/stores/locale';
 	import { backendUrl, pocketbase } from '$lib/stores/pocketbase';
-	import { faSave } from '@fortawesome/free-solid-svg-icons';
 	import { onMount } from 'svelte';
-	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
 
 	let newAvatar: number | undefined = $state();
@@ -143,79 +141,78 @@
 	}
 </script>
 
-<h1 class="mb-8 text-3xl font-bold">{m.account_page_title()}</h1>
-<div class="card bg-base-200 w-full shadow-sm">
-	<div class="card-body">
-		<div class="flex flex-row items-center gap-4">
-			<div class="avatar">
-				<div class="w-16 rounded-full">
-					{#if $pocketbase.authStore.record?.id}
-						<img
-							src={asset(`/avatars/avatar${newAvatar ?? $pocketbase.authStore.record?.avatar}.svg`)}
-							alt="Avatar {newAvatar ?? $pocketbase.authStore.record?.avatar}"
-						/>
-					{/if}
-				</div>
-			</div>
-			<div>
-				<h2 class="card-title">
-					{$pocketbase.authStore.isSuperuser
-						? $pocketbase.authStore.record?.email
-						: $pocketbase.authStore.record?.username}
-				</h2>
-				<h3>
-					{$pocketbase.authStore.isSuperuser
-						? m.account_account_type_admin()
-						: m.account_account_type_user()}
-				</h3>
+<header class="page-head"><h1 class="page-title">{m.account_page_title()}</h1></header>
+<section class="form-section split">
+	<div class="flex min-w-0 items-center gap-3 wrap-anywhere">
+		<div class="avatar">
+			<div class="w-12 rounded-full">
+				{#if $pocketbase.authStore.record?.id}
+					<img
+						src={asset(`/avatars/avatar${newAvatar ?? $pocketbase.authStore.record?.avatar}.svg`)}
+						alt="{m.account_avatar_title()} {newAvatar ?? $pocketbase.authStore.record?.avatar}"
+					/>
+				{/if}
 			</div>
 		</div>
-		<form
-			onsubmit={(e) => {
-				e.preventDefault();
-				saveUser();
-			}}
-		>
-			<h2 class="card-title mt-4 mb-2">{m.account_avatar_title()}</h2>
-			<div class="flex flex-row flex-wrap gap-4">
-				{#each [...Array(10).keys()] as i (i)}
-					<div class="avatar">
-						<div
-							class={[
-								'hover:ring-neutral w-11 rounded-full hover:ring-2 hover:ring-offset-2',
-								i === (newAvatar ?? $pocketbase.authStore.record?.avatar) &&
-									'ring-success ring-offset-base-100 ring-2 ring-offset-2'
-							]}
-							onclick={() => (newAvatar = i)}
-							role="none"
-						>
-							{#if $pocketbase.authStore.record?.id}
-								<img src={asset(`/avatars/avatar${i}.svg`)} alt="{m.account_avatar_title()} {i}" />
-							{/if}
-						</div>
-					</div>
-				{/each}
-			</div>
-			<h2 class="card-title mt-4 mb-2">{m.account_language_title()}</h2>
-			<select class="select w-full max-w-xs" bind:value={selectedLang}>
-				{#each [...locales].sort( (a, b) => a.localeCompare( b, $localeStore, { sensitivity: 'base' } ) ) as lang (lang)}
-					<option value={lang} selected={$localeStore === lang}>
-						{languageEmojis[lang]}
-						{localeToFullName(lang)} [{lang}]
-					</option>
-				{/each}
-			</select>
-			<div class="mt-2">
-				<button type="submit" class="btn btn-success mt-2">
-					<Fa icon={faSave} />{m.buttons_save()}
-				</button>
-			</div>
-		</form>
+		<div>
+			<h2 class="card-title">
+				{$pocketbase.authStore.isSuperuser
+					? $pocketbase.authStore.record?.email
+					: $pocketbase.authStore.record?.username}
+			</h2>
+			<h3 class="console-label">
+				{$pocketbase.authStore.isSuperuser
+					? m.account_account_type_admin()
+					: m.account_account_type_user()}
+			</h3>
+		</div>
 	</div>
-</div>
-<div class="card bg-base-200 mt-6 w-full shadow-sm">
-	<div class="card-body">
-		<h2 class="card-title">{m.account_change_password_title()}</h2>
+	<form
+		onsubmit={(e) => {
+			e.preventDefault();
+			saveUser();
+		}}
+	>
+		<h2 class="mb-3 font-medium">{m.account_avatar_title()}</h2>
+		<div class="flex flex-wrap gap-3">
+			{#each [...Array(10).keys()] as i (i)}
+				<div class="avatar">
+					<button
+						type="button"
+						aria-pressed={i === (newAvatar ?? $pocketbase.authStore.record?.avatar)}
+						class={[
+							'hover:ring-neutral size-10 cursor-pointer overflow-hidden rounded-full hover:ring-2 hover:ring-offset-2',
+							i === (newAvatar ?? $pocketbase.authStore.record?.avatar) &&
+								'ring-success ring-offset-base-100 ring-2 ring-offset-2'
+						]}
+						onclick={() => (newAvatar = i)}
+					>
+						{#if $pocketbase.authStore.record?.id}
+							<img src={asset(`/avatars/avatar${i}.svg`)} alt="{m.account_avatar_title()} {i}" />
+						{/if}
+					</button>
+				</div>
+			{/each}
+		</div>
+		<label class="mt-6 mb-2 block font-medium" for="language">{m.account_language_title()}</label>
+		<select id="language" class="select w-full max-w-xs" bind:value={selectedLang}>
+			{#each [...locales].sort( (a, b) => a.localeCompare( b, $localeStore, { sensitivity: 'base' } ) ) as lang (lang)}
+				<option value={lang} selected={$localeStore === lang}>
+					{languageEmojis[lang]}
+					{localeToFullName(lang)} [{lang}]
+				</option>
+			{/each}
+		</select>
+		<div class="mt-2">
+			<button type="submit" class="btn btn-primary mt-2">
+				{m.buttons_save()}
+			</button>
+		</div>
+	</form>
+</section>
+<section class="form-section split">
+	<h2>{m.account_change_password_title()}</h2>
+	<div class="fields">
 		<p>{m.account_change_password_body()}</p>
 		<form
 			onsubmit={(e) => {
@@ -272,10 +269,10 @@
 				</fieldset>
 			</div>
 			<div class="mt-2">
-				<button type="submit" class="btn btn-success mt-2">
-					<Fa icon={faSave} />{m.buttons_change()}
+				<button type="submit" class="btn btn-primary mt-2">
+					{m.buttons_change()}
 				</button>
 			</div>
 		</form>
 	</div>
-</div>
+</section>

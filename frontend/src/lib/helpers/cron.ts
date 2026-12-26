@@ -5,19 +5,30 @@ import { CronExpressionParser } from 'cron-parser';
 import { formatDate, type Locale } from 'date-fns';
 import { get } from 'svelte/store';
 
-export function nextCronDate(expression: string) {
+export function cronSyntax() {
+	return `* * * * * *
+| | | | | |
+| | | | | ${m.cron_weekday()} (0–6)
+| | | | ${m.cron_month()} (1–12)
+| | | ${m.cron_day()} (1–31)
+| | ${m.cron_hour()} (0–23)
+| ${m.cron_minute()} (0–59)
+${m.cron_second()} (0–59)`;
+}
+
+export function nextRun(expression: string, currentDate = Date.now()) {
 	try {
-		const cron = CronExpressionParser.parse(expression);
-		const cronStr = cron.next().toISOString();
-		if (!cronStr) {
-			throw new Error(m.settings_invalid_cron());
-		}
-		return formatDate(cronStr, 'PPpp', {
-			locale: get(dateFnsLocale) as unknown as Locale
-		});
+		return CronExpressionParser.parse(expression, { currentDate }).next().toDate();
 	} catch {
-		return m.settings_invalid_cron();
+		return undefined;
 	}
+}
+
+export function nextCronDate(expression: string) {
+	const date = nextRun(expression);
+	return date
+		? formatDate(date, 'PPpp', { locale: get(dateFnsLocale) as unknown as Locale })
+		: m.settings_invalid_cron();
 }
 
 export function parseCron(expression: string): Promise<boolean> {

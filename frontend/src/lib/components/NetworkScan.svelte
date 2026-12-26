@@ -9,9 +9,7 @@
 	import type { Device } from '$lib/types/device';
 	import type { ScanResponse, ScannedDevice } from '$lib/types/scan';
 	import type { SettingsPrivate } from '$lib/types/settings';
-	import { faMagnifyingGlass, faPlus, faX } from '@fortawesome/free-solid-svg-icons';
 	import { onMount } from 'svelte';
-	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
 
 	let scanRange = $state('');
@@ -122,9 +120,9 @@
 </script>
 
 {#if !loading}
-	<div class="card bg-base-200 mt-6 w-full shadow-sm">
-		<div class="card-body">
-			<h2 class="card-title">{m['device_tabs_0']()}</h2>
+	<section class="form-section split">
+		<h2>{m.device_tabs_1()}</h2>
+		<div class="min-w-0">
 			<p class="my-2">
 				{m.device_network_scan_desc()}
 			</p>
@@ -137,9 +135,9 @@
 						}}
 					>
 						<fieldset class="fieldset p-0">
-							<label class="floating-label mt-2">
+							<label class="field">
 								<span>{m.device_network_scan_ip_range()}</span>
-								<div class="join max-w-xs">
+								<div class="join w-full max-w-xs">
 									<input
 										id="scan-range"
 										class="input join-item w-full"
@@ -158,23 +156,20 @@
 				<div>
 					<div>
 						{#if $settingsPriv && !$settingsPriv.scan_range}
-							<button class="btn btn-error" disabled>
-								<Fa icon={faX} />
+							<p class="text-sm opacity-75">
 								{m.device_network_scan_no_range()}
-							</button>
+							</p>
 						{:else if $settingsPriv && scanRange !== $settingsPriv.scan_range}
-							<button class="btn btn-error" disabled>
-								<Fa icon={faX} />
+							<p class="text-warning text-sm">
 								{m.device_network_scan_unsaved_changes()}
-							</button>
+							</p>
 						{:else if scanRunning}
 							<button class="btn no-animation">
 								<span class="loading loading-spinner"></span>
 								{m.device_network_scan_running()}
 							</button>
 						{:else}
-							<button class="btn btn-success" onclick={() => scan()}>
-								<Fa icon={faMagnifyingGlass} />
+							<button class="btn btn-primary" onclick={() => scan()}>
 								{m.device_network_scan()}
 							</button>
 						{/if}
@@ -215,7 +210,7 @@
 											e.currentTarget.disabled = true;
 										}}
 									>
-										<Fa icon={faPlus} />{m.buttons_add()}
+										{m.buttons_add()}
 									</button>
 								</div>
 							</div>
@@ -255,7 +250,6 @@
 								onclick={() => addAll()}
 								disabled={scanResponse.devices.length === 0}
 							>
-								<Fa icon={faPlus} />
 								{m.device_network_scan_add_all()} ({scanResponse.devices.length})
 							</button>
 						{:else}
@@ -264,7 +258,6 @@
 								onclick={() => addAll()}
 								disabled={scanResponse.devices.filter((dev) => dev.name !== 'Unknown').length === 0}
 							>
-								<Fa icon={faPlus} />
 								{m.device_network_scan_add_all()} ({scanResponse.devices.filter(
 									(dev) => dev.name !== 'Unknown'
 								).length})
@@ -276,14 +269,13 @@
 							onclick={() => addAll()}
 							disabled={scanResponse.devices.length === 0}
 						>
-							<Fa icon={faPlus} />
 							{m.device_network_scan_add_all()} ({scanResponse.devices.length})
 						</button>
 					{/if}
 				</div>
 			{/if}
 		</div>
-	</div>
+	</section>
 {:else}
 	<PageLoading />
 {/if}
