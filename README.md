@@ -23,8 +23,8 @@
 - 🚀 One-Click Device Wake-Up Dashboard
 - ⏰ Timed Events via Cron for Automation
 - 🔌 Ping Any Port You Choose
-- 🔍 Discover Devices with Network Scanning (nmap required)
-- 📌 Optional IP Address Tracking per Device via periodic ARP scan (nmap required, no extra privileges beyond network scanning)
+- 🔍 Discover devices on directly connected IPv4 networks using ARP
+- 📌 Track IP address changes by MAC address with scheduled ARP scans
 - 📡 Support using a Fully Qualified Domain Name for a device (refer to the Wiki: [Use FQDN](https://github.com/seriousm4x/UpSnap/wiki/Use-FQDN))
 - ❎️ Shutdown Devices with a Custom Command
 - 👤 Secured User Management
@@ -54,6 +54,8 @@ sudo ./upsnap serve --http=0.0.0.0:8090
 ```
 
 To run as non-root (Linux only), refer to the Wiki: [Use non-root user](https://github.com/seriousm4x/UpSnap/wiki/Use-non%E2%80%90root-user)
+
+Discovery and IP tracking use ARP on directly connected IPv4 networks (maximum range `/16`). Linux requires `CAP_NET_RAW`; macOS and FreeBSD require read/write access to BPF devices. Windows uses the system ARP timeout. On other platforms, `UPSNAP_SCAN_TIMEOUT` sets how long to wait after the last request (default `500ms`).
 
 For more options check `./upsnap --help` or visit [PocketBase documentation](https://pocketbase.io/docs).
 

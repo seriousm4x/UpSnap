@@ -3,6 +3,7 @@
 package iptracking
 
 import (
+	"context"
 	"net"
 	"sync/atomic"
 
@@ -22,8 +23,7 @@ func init() {
 	sweepOwed.Store(true)
 }
 
-// nmapScan is a seam for tests to stub out the privileged nmap invocation
-var nmapScan = networking.NmapScan
+var scanARP = networking.ScanARP
 
 // TrackAllSubnets scans the local subnets of devices with ip tracking enabled
 // and updates their ip address if their mac address is found at a different
@@ -86,7 +86,7 @@ func CatchUpSweep(app core.App) {
 	TrackAllSubnets(app)
 }
 
-// TrackOneSubnet runs an nmap scan of the given subnet and updates the ip
+// TrackOneSubnet runs an ARP scan of the given subnet and updates the ip
 // address of any ip-tracked device whose mac address is found at a new
 // address within its own subnet. Returns an error for a non-scannable subnet.
 func TrackOneSubnet(app core.App, subnet *net.IPNet) error {
@@ -95,11 +95,20 @@ func TrackOneSubnet(app core.App, subnet *net.IPNet) error {
 		return err
 	}
 
-	scan, err := nmapScan(subnet.String())
+	scan, err := scanARP(context.Background(), subnet)
 	if err != nil {
 		return err
 	}
-	macToIp := scan.MacToIP()
+	macToIp := make(map[string]string, len(scan))
+	for ip, mac := range scan {
+		key := mac.String()
+		if _, seen := macToIp[key]; seen {
+			// A proxy or multi-address host cannot identify a unique new IP.
+			macToIp[key] = ""
+		} else {
+			macToIp[key] = ip.String()
+		}
+	}
 
 	devices, err := app.FindRecordsByFilter("devices", "track_ip = true", "", 0, 0)
 	if err != nil {
@@ -111,8 +120,8 @@ func TrackOneSubnet(app core.App, subnet *net.IPNet) error {
 		if err != nil {
 			continue
 		}
-		newIp, ok := macToIp[parsedMac.String()]
-		if !ok || newIp == device.GetString("ip") {
+		newIp := macToIp[parsedMac.String()]
+		if newIp == "" || newIp == device.GetString("ip") {
 			continue
 		}
 		// only move a device within its own subnet, so that a scan can't

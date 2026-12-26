@@ -73,8 +73,6 @@ git:
 #     package: |-
 #       install -Dm755 "./upsnap" "${pkgdir}/usr/bin/upsnap"
 #     skip_upload: auto
-#     optdepends:
-#       - "nmap: to scan for network devices"
 #     commit_author:
 #       name: goreleaserbot
 #       email: bot@goreleaser.com

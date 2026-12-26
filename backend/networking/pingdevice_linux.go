@@ -3,16 +3,65 @@
 package networking
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"strconv"
+	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	probing "github.com/prometheus-community/pro-bing"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
 )
+
+// libcap changes process-wide flags. Overlapping pings and discovery must
+// restore the original state only after the last user has finished.
+var rawAccess struct {
+	sync.Mutex
+	users    int
+	original *cap.Set
+}
+
+func acquireRaw() error {
+	rawAccess.Lock()
+	defer rawAccess.Unlock()
+	if rawAccess.users == 0 {
+		current := cap.GetProc()
+		if on, _ := current.GetFlag(cap.Permitted, cap.NET_RAW); !on {
+			return fmt.Errorf("NET_RAW capability is required")
+		}
+		if on, _ := current.GetFlag(cap.Effective, cap.NET_RAW); !on {
+			effective, err := current.Dup()
+			if err != nil {
+				return err
+			}
+			if err := effective.SetFlag(cap.Effective, true, cap.NET_RAW); err != nil {
+				return err
+			}
+			if err := effective.SetProc(); err != nil {
+				return err
+			}
+			rawAccess.original = current
+		}
+	}
+	rawAccess.users++
+	return nil
+}
+
+func releaseRaw() error {
+	rawAccess.Lock()
+	defer rawAccess.Unlock()
+	rawAccess.users--
+	if rawAccess.users == 0 && rawAccess.original != nil {
+		if err := rawAccess.original.SetProc(); err != nil {
+			return fmt.Errorf("restore NET_RAW capability: %w", err)
+		}
+		rawAccess.original = nil
+	}
+	return nil
+}
 
 func PingDevice(device *core.Record) (bool, error) {
 	ping_cmd := device.GetString("ping_cmd")
@@ -40,29 +89,18 @@ func PingDevice(device *core.Record) (bool, error) {
 			}
 		}
 		if privileged {
-			orig := cap.GetProc()
-			defer orig.SetProc() // restore original caps on exit.
-
-			c, err := orig.Dup()
-			if err != nil {
-				return false, fmt.Errorf("Failed to dup existing capabilities: %v", err)
-			}
-
-			if on, _ := c.GetFlag(cap.Permitted, cap.NET_RAW); !on {
-				return false, fmt.Errorf("Privileged ping selected but NET_RAW capability not permitted")
-			}
-
-			if err := c.SetFlag(cap.Effective, true, cap.NET_RAW); err != nil {
-				return false, fmt.Errorf("unable to set NET_RAW capability")
-			}
-
-			if err := c.SetProc(); err != nil {
-				return false, fmt.Errorf("unable to raise NET_RAW capability")
+			if err := acquireRaw(); err != nil {
+				return false, err
 			}
 		}
 		pinger.SetPrivileged(privileged)
 
 		err = pinger.Run()
+		if privileged {
+			if restoreErr := releaseRaw(); restoreErr != nil {
+				return false, errors.Join(err, restoreErr)
+			}
+		}
 		if err != nil {
 			if isNoRouteOrDownError(err) {
 				return false, nil

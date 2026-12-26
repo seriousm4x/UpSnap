@@ -1,10 +1,9 @@
 package iptracking
 
 import (
-	"encoding/xml"
-	"fmt"
+	"context"
 	"net"
-	"strings"
+	"net/netip"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -61,29 +60,44 @@ func newLegacyDevice(t *testing.T, app core.App, name, ip, netmask, mac string, 
 	return device
 }
 
-// stubScan replaces the nmap seam with a canned scan reporting the given
-// mac addresses at the given ips, and returns the list of scanned ranges.
 func stubScan(t *testing.T, macToHostIp map[string]string) *[]string {
 	t.Helper()
-	var sample strings.Builder
-	sample.WriteString("<nmaprun>")
+	scan := networking.Neighbors{}
 	for mac, ip := range macToHostIp {
-		fmt.Fprintf(&sample, `<host><address addr=%q addrtype="ipv4"/><address addr=%q addrtype="mac"/></host>`, ip, mac)
-	}
-	sample.WriteString("</nmaprun>")
-	scan := networking.Nmaprun{}
-	if err := xml.Unmarshal([]byte(sample.String()), &scan); err != nil {
-		t.Fatalf("Got unexpected error: %v", err)
+		addr, err := net.ParseMAC(mac)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scan[netip.MustParseAddr(ip)] = addr
 	}
 
 	var scanned []string
-	orig := nmapScan
-	nmapScan = func(scanRange string) (networking.Nmaprun, error) {
-		scanned = append(scanned, scanRange)
+	orig := scanARP
+	scanARP = func(_ context.Context, subnet *net.IPNet) (networking.Neighbors, error) {
+		scanned = append(scanned, subnet.String())
 		return scan, nil
 	}
-	t.Cleanup(func() { nmapScan = orig })
+	t.Cleanup(func() { scanARP = orig })
 	return &scanned
+}
+
+func TestSkipAmbiguousMAC(t *testing.T) {
+	app := newTestApp(t)
+	device := newDevice(t, app, "Desktop", "127.0.0.50", "255.255.255.0", "AA:BB:CC:DD:EE:01", true)
+	stubScan(t, map[string]string{
+		"AA:BB:CC:DD:EE:01": "127.0.0.51",
+		"aa:bb:cc:dd:ee:01": "127.0.0.52",
+	})
+	if err := TrackOneSubnet(app, mustSubnet(t, "127.0.0.0/24")); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := app.FindRecordById("devices", device.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ip := saved.GetString("ip"); ip != "127.0.0.50" {
+		t.Fatalf("moved device to ambiguous address %s", ip)
+	}
 }
 
 func mustSubnet(t *testing.T, cidr string) *net.IPNet {

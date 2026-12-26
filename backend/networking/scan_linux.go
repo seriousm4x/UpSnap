@@ -1,41 +1,42 @@
-//go:build linux
-
 package networking
 
 import (
-	"fmt"
+	"encoding/binary"
+	"errors"
+	"net"
 
-	"kernel.org/pub/linux/libs/security/libcap/cap"
+	"golang.org/x/sys/unix"
 )
 
-func NmapScan(scanRange string) (Nmaprun, error) {
-	orig := cap.GetProc()
-	defer orig.SetProc() // restore original caps on exit.
+var arpProtocol = binary.NativeEndian.Uint16([]byte{0x08, 0x06})
 
-	c, err := orig.Dup()
+func openARP(iface net.Interface) (int, int, error) {
+	if err := acquireRaw(); err != nil {
+		return -1, 0, err
+	}
+	fd, err := unix.Socket(unix.AF_PACKET, unix.SOCK_RAW|unix.SOCK_CLOEXEC|unix.SOCK_NONBLOCK, 0)
+	if restoreErr := releaseRaw(); restoreErr != nil {
+		if err == nil {
+			unix.Close(fd)
+		}
+		return -1, 0, errors.Join(err, restoreErr)
+	}
 	if err != nil {
-		return Nmaprun{}, fmt.Errorf("Failed to dup existing capabilities: %v", err)
+		return -1, 0, err
 	}
-
-	if on, _ := c.GetFlag(cap.Permitted, cap.NET_RAW); !on {
-		return Nmaprun{}, fmt.Errorf("unable to get NET_RAW permissions")
+	if err := unix.Bind(fd, &unix.SockaddrLinklayer{Protocol: arpProtocol, Ifindex: iface.Index}); err != nil {
+		unix.Close(fd)
+		return -1, 0, err
 	}
+	return fd, 64, nil
+}
 
-	if err := c.SetFlag(cap.Effective, true, cap.NET_RAW); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to set NET_RAW capability effective")
-	}
+func sendARP(fd, index int, frame []byte) error {
+	addr := &unix.SockaddrLinklayer{Protocol: arpProtocol, Ifindex: index, Halen: 6}
+	copy(addr.Addr[:], frame[:6])
+	return unix.Sendto(fd, frame, 0, addr)
+}
 
-	if err := c.SetFlag(cap.Inheritable, true, cap.NET_RAW); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to set NET_RAW capability inheritable")
-	}
-
-	if err := c.SetProc(); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to raise NET_RAW capability")
-	}
-
-	if err := cap.SetAmbient(true, cap.NET_RAW); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to set NET_RAW capability ambient")
-	}
-
-	return runNmap(scanRange)
+func readARP(buf []byte, accept func([]byte)) {
+	accept(buf)
 }

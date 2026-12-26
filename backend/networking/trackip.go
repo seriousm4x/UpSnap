@@ -22,13 +22,10 @@ func DeviceSubnet(ipStr, maskStr string) (*net.IPNet, error) {
 	return &net.IPNet{IP: ip.Mask(ipMask), Mask: ipMask}, nil
 }
 
-// ValidateScannableSubnet returns nil if the subnet is suitable for an nmap
-// scan, or an error explaining why it isn't.
+// ValidateScannableSubnet checks whether IP tracking can use this subnet.
 func ValidateScannableSubnet(subnet *net.IPNet) error {
 	ones, bits := subnet.Mask.Size()
 	if ones == 0 && bits == 0 {
-		// Size() returns 0,0 for a non-contiguous mask, which has no cidr
-		// notation to hand to nmap
 		return errors.New("netmask is not contiguous")
 	}
 	if ones == bits {

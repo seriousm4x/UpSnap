@@ -5,6 +5,7 @@ go 1.27
 require (
 	ganigeorgiev.com/pocketbase/dbx v1.14.0
 	ganigeorgiev.com/pocketbase/pocketbase v0.43.3
+	github.com/endobit/oui v0.7.0
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/holoplot/go-avahi v1.1.0
 	github.com/mdlayher/wol v0.0.0-20220221231636-b763a792253a
@@ -12,6 +13,7 @@ require (
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/net v0.65.0
+	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	kernel.org/pub/linux/libs/security/libcap/cap v1.2.78
 )
@@ -43,7 +45,6 @@ require (
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/image v0.49.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
-	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	kernel.org/pub/linux/libs/security/libcap/psx v1.2.78 // indirect
 	modernc.org/libc v1.80.1 // indirect

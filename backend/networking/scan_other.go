@@ -1,7 +1,13 @@
-//go:build !linux
+//go:build !linux && !windows && !darwin && !freebsd
 
 package networking
 
-func NmapScan(scanRange string) (Nmaprun, error) {
-	return runNmap(scanRange)
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+func scanLink(context.Context, arpLink, time.Duration, Neighbors) error {
+	return errors.New("ARP discovery is unavailable on this platform")
 }
