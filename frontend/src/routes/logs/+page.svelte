@@ -8,10 +8,10 @@
 	import {
 		faArrowDown,
 		faArrowUp,
-		faChevronDown,
 		faChevronLeft,
 		faChevronRight,
-		faChevronUp
+		faMagnifyingGlass,
+		faSliders
 	} from '@fortawesome/free-solid-svg-icons';
 	import type { LogModel } from 'pocketbase';
 	import { onMount } from 'svelte';
@@ -197,7 +197,7 @@
 				{m.logs_refresh()}
 			</button>
 			<select
-				class="select select-sm join-item"
+				class="select select-sm join-item max-md:w-1/2"
 				aria-label={m.logs_refresh()}
 				bind:value={intervalSeconds}
 				onchange={restartPolling}
@@ -211,66 +211,63 @@
 	</header>
 
 	<section class="xl:hidden">
-		<button
-			class="btn w-full justify-start gap-3"
-			aria-expanded={mobileFiltersOpen}
-			onclick={() => (mobileFiltersOpen = !mobileFiltersOpen)}
-		>
-			<span class="text-base-content/60 flex-1 truncate text-left font-normal">
-				{m.logs_filters()}
-			</span>
-			<Fa icon={mobileFiltersOpen ? faChevronUp : faChevronDown} />
-		</button>
-
-		{#if mobileFiltersOpen}
-			<div class="mt-3">
-				<div class="grid grid-cols-2 gap-3 text-sm">
-					<fieldset class="fieldset gap-1">
-						<legend class="fieldset-legend">{m.logs_column_level()}</legend>
-						<select
-							class="select select-sm w-full"
-							bind:value={selectedLevel}
-							onchange={updateQuery}
-						>
-							{#each levels as level (level.value)}
-								<option value={level.value}>{level.label()}</option>
-							{/each}
-						</select>
-					</fieldset>
-
-					<fieldset class="fieldset gap-1">
-						<legend class="fieldset-legend">{m.logs_upsnap_logs()}</legend>
-						<label class="label gap-2 py-1">
-							<input
-								type="checkbox"
-								class="toggle toggle-sm"
-								bind:checked={onlyUpSnapLogs}
-								onchange={updateQuery}
-							/>
-							<span class="text-sm">{m.logs_only()}</span>
-						</label>
-					</fieldset>
-
-					<fieldset class="fieldset gap-1">
-						<legend class="fieldset-legend">{m.logs_page_size()}</legend>
-						<select class="select select-sm w-full" bind:value={perPage} onchange={updateQuery}>
-							<option value={10}>10</option>
-							<option value={20}>20</option>
-							<option value={40}>40</option>
-							<option value={80}>80</option>
-						</select>
-					</fieldset>
-				</div>
+		<div class="flex items-center gap-2">
+			<label class="input min-w-0 flex-1">
+				<Fa icon={faMagnifyingGlass} class="opacity-60" />
+				<input
+					type="search"
+					class="min-w-0 grow text-base sm:text-sm"
+					placeholder={m.logs_search_placeholder()}
+					aria-label={m.logs_search_placeholder()}
+					bind:value={textSearch}
+					oninput={updateSearch}
+				/>
+			</label>
+			<button
+				class={[
+					'btn max-sm:btn-square shrink-0',
+					(mobileFiltersOpen || selectedLevel || !onlyUpSnapLogs) && 'btn-primary btn-soft'
+				]}
+				aria-controls="log-filters"
+				aria-expanded={mobileFiltersOpen}
+				onclick={() => (mobileFiltersOpen = !mobileFiltersOpen)}
+			>
+				<Fa icon={faSliders} />
+				<span class="max-sm:sr-only">{m.logs_filters()}</span>
+			</button>
+		</div>
+		<div id="log-filters" hidden={!mobileFiltersOpen}>
+			<div class="mt-3 grid grid-cols-2 items-end gap-x-3 gap-y-2 sm:grid-cols-3">
+				<label class="field min-w-0">
+					<span>{m.logs_column_level()}</span>
+					<select class="select" bind:value={selectedLevel} onchange={updateQuery}>
+						{#each levels as level (level.value)}
+							<option value={level.value}>{level.label()}</option>
+						{/each}
+					</select>
+				</label>
+				<label class="field min-w-0">
+					<span>{m.logs_page_size()}</span>
+					<select class="select" bind:value={perPage} onchange={updateQuery}>
+						{#each [10, 20, 40, 80] as size (size)}
+							<option value={size}>{size}</option>
+						{/each}
+					</select>
+				</label>
+				<label
+					class="flex min-h-10 cursor-pointer items-center justify-between gap-2 text-sm max-sm:col-span-2 sm:justify-start"
+				>
+					<span>{m.logs_upsnap_logs()}</span>
+					<span class="text-base-content/65 ms-auto text-xs">{m.logs_only()}</span>
+					<input
+						type="checkbox"
+						class="toggle toggle-sm"
+						bind:checked={onlyUpSnapLogs}
+						onchange={updateQuery}
+					/>
+				</label>
 			</div>
-		{/if}
-
-		<input
-			class="input mt-3 w-full"
-			placeholder={m.logs_search_placeholder()}
-			aria-label={m.logs_column_message()}
-			bind:value={textSearch}
-			oninput={updateSearch}
-		/>
+		</div>
 	</section>
 
 	<section class="hidden xl:block">

@@ -305,14 +305,14 @@ body {
 .machine-state {
 	display: grid;
 	place-items: center;
-	min-width: 6rem;
+	min-width: 5rem;
 	max-width: 100%;
 	height: auto;
-	min-height: 1.625rem;
-	padding: 0.125rem 0.625rem;
+	min-height: 1.375rem;
+	padding: 0.125rem 0.5rem;
 	border-radius: 0.25rem;
-	font-size: 0.8125rem;
-	font-weight: 700;
+	font-size: 0.6875rem;
+	font-weight: 650;
 	line-height: 1.25;
 	letter-spacing: 0.055em;
 	text-transform: uppercase;
@@ -329,20 +329,163 @@ body {
 }
 
 .rack-extra {
-	grid-column: 1 / -1;
-	margin-block-start: 0.5rem;
+	grid-column: 1 / 4;
+	margin-block-start: 0.25rem;
 	font-size: 0.75rem;
+}
+
+.history-heading {
+	display: none;
+}
+
+.machine-history {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	margin-block-start: 0.875rem;
+}
+
+@media (width >= 72rem) {
+	.with-history :is(.rack-heading, .rack-unit) {
+		grid-template-areas: 'machine network status history tools power';
+		grid-template-columns:
+			minmax(0, 1fr) minmax(10rem, 0.8fr) 8rem minmax(16rem, 1.5fr)
+			8.75rem 7rem;
+		column-gap: clamp(1rem, 1.5vw, 1.5rem);
+	}
+}
+
+@media (width >= 48rem) {
+	.history-heading {
+		display: block;
+	}
+
+	.machine-history {
+		grid-area: history;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.375rem;
+		margin: 0;
+	}
+
+	.machine-history .timeline {
+		grid-column: 1 / -1;
+		grid-row: 1;
+	}
+}
+
+@media (width >= 80rem) {
+	.rack-unit:has(.rack-extra) {
+		grid-template-areas:
+			'machine network status tools power'
+			'services network status tools power';
+	}
+
+	.with-history .rack-unit:has(.rack-extra) {
+		grid-template-areas:
+			'machine network status history tools power'
+			'services network status history tools power';
+	}
+
+	.rack-extra {
+		grid-area: services;
+		align-self: start;
+		margin: 0;
+	}
+
+	.rack-unit:has(.rack-extra) .machine {
+		align-self: end;
+	}
 }
 
 .dense .rack-unit {
 	padding-block: 0.375rem;
 }
 
-@media (width < 64rem) {
+@media (48rem <= width < 72rem) {
 	.rack-heading,
 	.rack-unit {
-		grid-template-columns: minmax(0, 1fr) 9rem 8.5rem 8.75rem 6.25rem;
-		column-gap: 0.5rem;
+		grid-template-columns: minmax(0, 1fr) 8.5rem 8rem 6rem;
+		column-gap: 0.75rem;
+	}
+	.rack-heading {
+		grid-template-areas: 'machine status tools power';
+	}
+	.rack-unit {
+		grid-template-areas: 'machine status tools power' 'network status tools power' 'services status tools power';
+		padding-block: 0.875rem;
+	}
+	.with-history :is(.rack-heading, .rack-unit) {
+		grid-template-columns: minmax(0, 1fr) 8rem minmax(0, 1.15fr) 8rem 6rem;
+	}
+	.with-history .rack-heading {
+		grid-template-areas: 'machine status history tools power';
+	}
+	.with-history .rack-unit {
+		grid-template-areas: 'machine status history tools power' 'network status history tools power' 'services status history tools power';
+	}
+	.network-heading {
+		display: none;
+	}
+	.machine {
+		font-size: 0.9375rem;
+		align-self: end;
+	}
+	.machine-tools {
+		gap: 0;
+	}
+	.machine-network {
+		font-size: 0.75rem;
+		align-self: start;
+	}
+	.rack-extra {
+		grid-area: services;
+		column-gap: 0.625rem;
+		font-size: 0.6875rem;
+	}
+}
+
+@media (48rem <= width < 60rem) {
+	.with-history :is(.rack-heading, .rack-unit) {
+		grid-template-columns: minmax(12rem, 1fr) 8rem minmax(0, 1.15fr) 8rem;
+	}
+	.with-history .rack-heading {
+		grid-template-areas: 'machine status history tools';
+	}
+	.with-history .rack-unit {
+		grid-template-areas: 'machine status history power' 'network status history tools' 'services status history tools';
+	}
+	.with-history .power-heading {
+		display: none;
+	}
+	.with-history .actions-heading {
+		text-align: center;
+	}
+	.with-history .machine-tools {
+		justify-content: center;
+		align-self: start;
+		margin-top: 0.25rem;
+	}
+	.with-history .machine-power {
+		align-self: end;
+		justify-self: center;
+		width: 7rem;
+	}
+}
+
+@media (width < 72rem) {
+	.machine-network .duplicate {
+		display: none;
+	}
+	.machine {
+		flex-wrap: wrap;
+		row-gap: 0;
+	}
+	.machine-status .tooltip .truncate {
+		text-align: start;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 }
 
@@ -351,10 +494,10 @@ body {
 		display: none;
 	}
 	.rack-unit {
-		grid-template-areas: 'machine tools' 'network power' 'status power';
+		grid-template-areas: 'machine power' 'network tools' 'status tools';
 		grid-template-columns: minmax(0, 1fr) auto;
-		padding: 0.5rem 0.625rem;
-		row-gap: 0.125rem;
+		padding: 0.875rem 0.75rem;
+		row-gap: 0.25rem;
 		font-size: 0.875rem;
 	}
 	.rack-heading + .rack-unit {
@@ -363,6 +506,9 @@ body {
 	.machine-power {
 		width: 6rem;
 		justify-self: end;
+	}
+	.machine-tools {
+		align-self: start;
 	}
 	.machine-status {
 		flex-direction: row;
@@ -382,9 +528,13 @@ body {
 		font-size: 0.6875rem;
 	}
 	.rack-extra {
+		grid-column: 1 / -1;
 		padding: 0;
 		font-size: 0.6875rem;
-		margin-block-start: 0.125rem;
+		margin-block-start: 0.375rem;
+	}
+	.machine-history {
+		margin-block-start: 0.5rem;
 	}
 	.dense .machine-status .tooltip {
 		display: none;

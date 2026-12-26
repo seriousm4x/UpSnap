@@ -297,13 +297,16 @@
 />
 
 {#snippet cards(list: Device[])}
-	<div class={['rack', compact && 'dense']}>
+	<div class={['rack', compact && 'dense', showHistory && 'with-history']}>
 		<div class="rack-heading console-label" aria-hidden="true">
 			<span>{m.console_device()}</span>
-			<span>{m.console_network()}</span>
+			<span class="network-heading">{m.console_network()}</span>
 			<span>{m.console_status()}</span>
-			<span class="text-end">{m.console_actions()}</span>
-			<span class="text-center">{m.console_power()}</span>
+			{#if showHistory}
+				<span class="history-heading">{m.settings_uptime()}</span>
+			{/if}
+			<span class="actions-heading text-end">{m.console_actions()}</span>
+			<span class="power-heading text-center">{m.console_power()}</span>
 		</div>
 		{#each list as device (device.id)}
 			<DeviceCard
@@ -350,9 +353,7 @@
 	<div
 		class="border-base-content/10 relative mb-2 flex flex-wrap items-center justify-between gap-1 border-b pb-2 md:mb-5 md:gap-2 md:pb-3"
 	>
-		<div
-			class="flex min-w-0 flex-1 items-center gap-1 md:relative md:w-full md:flex-none md:flex-wrap lg:w-auto lg:flex-1"
-		>
+		<div class="flex min-w-0 flex-1 items-center gap-1 md:relative lg:flex-wrap">
 			<button
 				class={[
 					'btn btn-ghost btn-square tooltip tooltip-start focus-visible:tooltip-open',
@@ -412,7 +413,7 @@
 			{/if}
 			<select
 				class={[
-					'select select-sm select-ghost max-w-44 min-w-0 truncate md:hidden',
+					'select select-sm select-ghost max-w-44 min-w-0 truncate lg:hidden',
 					searching && 'invisible'
 				]}
 				aria-label={m.logs_filters()}
@@ -530,7 +531,7 @@
 		{#each filters as item (item.key)}
 			<button
 				class={[
-					'btn btn-sm max-md:hidden',
+					'btn btn-sm max-lg:hidden',
 					searching && 'invisible',
 					filter === item.key ? 'btn-primary btn-soft' : 'btn-ghost'
 				]}

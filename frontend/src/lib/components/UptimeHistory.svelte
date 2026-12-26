@@ -31,10 +31,7 @@
 	}
 </script>
 
-<div
-	dir="ltr"
-	class="col-span-full mt-2 flex items-center gap-2 font-mono text-[10px] md:gap-3 md:text-xs"
->
+<div dir="ltr" class="machine-history font-mono text-[10px] md:text-[11px]">
 	<span class="opacity-65">{m.uptime_ago({ range: duration(range, 'narrow') })}</span>
 	<div class="timeline" style:--count={count}>
 		{#each history.samples as sample, i (i)}
@@ -73,22 +70,22 @@
 	.timeline {
 		display: grid;
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-		gap: min(calc(33% / var(--count)), clamp(1px, 0.2vw, 3px));
+		gap: min(calc(33% / var(--count)), 2px);
 		position: relative;
 		flex: 1;
-		height: 0.875rem;
+		height: 0.75rem;
 	}
 	.timeline > span:not(.reading) {
-		border-radius: 2px;
+		border-radius: 1px;
 	}
 	.mixed {
 		background: linear-gradient(to bottom, var(--color-success) 50%, var(--color-error) 50%);
 	}
 	input {
 		position: absolute;
-		inset: -5px 0;
+		inset: -6px 0;
 		width: 100%;
-		height: calc(100% + 10px);
+		height: calc(100% + 12px);
 		cursor: crosshair;
 		opacity: 0;
 	}

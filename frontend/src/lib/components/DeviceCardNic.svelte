@@ -81,7 +81,7 @@
 </script>
 
 <div class="machine-network flex min-w-0 flex-col font-mono text-xs wrap-anywhere md:text-sm">
-	<span dir="ltr">{device.ip}</span>
+	<span dir="ltr" class={{ duplicate: device.ip === device.name && !compact }}>{device.ip}</span>
 	{#if !compact}<span dir="ltr" class="text-[11px] uppercase opacity-60 md:text-xs">
 			{device.mac}
 		</span>{/if}
@@ -89,7 +89,7 @@
 <div class="machine-status">
 	<div
 		class={[
-			'badge machine-state',
+			'badge badge-soft machine-state',
 			pending || !device.status ? 'badge-warning' : online ? 'badge-success' : 'badge-error'
 		]}
 	>
@@ -137,7 +137,7 @@
 {#if !compact && ports.length}
 	<div class="rack-extra flex flex-wrap items-center gap-x-4 gap-y-1">
 		{#each ports as port (port.id)}
-			<span class="inline-flex min-w-0 items-center gap-1.5 font-mono">
+			<span class="inline-flex min-w-0 items-center gap-1.5">
 				<span
 					class={['status status-sm', port.status ? 'status-success' : 'status-error']}
 					role="img"
@@ -145,13 +145,13 @@
 				></span>
 				{#if port.link}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-					<a class="link wrap-anywhere" href={port.link} target="_blank" rel="noopener">
-						{port.name} ({port.number})
+					<a class="link-hover wrap-anywhere" href={port.link} target="_blank" rel="noopener">
+						{port.name} <span class="font-mono opacity-60">{port.number}</span>
 					</a>
-					{#if canPower && webLink(port.link)}
+					{#if canPower && webLink(port.link) && !(online && port.status)}
 						<button
 							class="btn btn-xs btn-circle btn-ghost"
-							disabled={selecting || pending || !device.status || (online && port.status)}
+							disabled={selecting || pending || !device.status}
 							onclick={() => onlaunch(port)}
 							title={m.device_launch({ name: port.name })}
 							aria-label={m.device_launch({ name: port.name })}
@@ -160,7 +160,9 @@
 						</button>
 					{/if}
 				{:else}
-					<span class="wrap-anywhere">{port.name} ({port.number})</span>
+					<span class="wrap-anywhere">
+						{port.name} <span class="font-mono opacity-60">{port.number}</span>
+					</span>
 				{/if}
 			</span>
 		{/each}
