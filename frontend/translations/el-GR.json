@@ -70,7 +70,7 @@
 	"device_link_open_same_tab": "Κάποια καρτέλα",
 	"device_modal_confirm_shutdown_desc": "Παρακαλώ επιβεβαιώστε την απενεργοποίηση της συσκευής {device}.",
 	"device_modal_confirm_shutdown_title": "Απενεργοποίηση της συσκευής {device}?",
-	"device_modal_confirm_wake_desc": "PΠαρακαλώ επιβεβαιώστε την ενεργοποίηση της συσκευής {device}.",
+	"device_modal_confirm_wake_desc": "Παρακαλώ επιβεβαιώστε την ενεργοποίηση της συσκευής {device}.",
 	"device_modal_confirm_wake_title": "Ενεργοποίηση της συσκευής {device};",
 	"device_network_scan": "Σάρωση",
 	"device_network_scan_add_all": "Add all devices",
