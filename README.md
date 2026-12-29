@@ -192,3 +192,12 @@ pnpm run dev
 ```
 
 Open up [http://localhost:5173/](http://localhost:5173/), create an admin user and add some devices.
+
+### Changing a workflow
+
+The workflows only run the action versions recorded in `.github/workflows/actions.lock`. After you add or change a `uses:` line, regenerate that file with this GitHub CLI extension and commit it too:
+
+```bash
+gh extension install github/gh-actions-lock
+gh actions-lock
+```
