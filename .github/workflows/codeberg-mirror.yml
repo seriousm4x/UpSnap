@@ -6,6 +6,8 @@ on:
     tags:
       - "*"
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   codeberg:
     runs-on: ubuntu-latest
@@ -13,6 +15,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: pixta-dev/repository-mirroring-action@v1
         with:
           target_repo_url: "git@codeberg.org:seriousm4x/UpSnap.git"

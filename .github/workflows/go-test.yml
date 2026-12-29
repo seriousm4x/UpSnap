@@ -4,6 +4,9 @@ on:
   push:
     paths: backend/**
 
+permissions:
+  contents: read
+
 jobs:
   check-runner:
     runs-on: ubuntu-latest
@@ -26,6 +29,8 @@ jobs:
     runs-on: ${{ needs.check-runner.outputs.runner-label }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
